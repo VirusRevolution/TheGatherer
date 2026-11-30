@@ -11,7 +11,7 @@ def send_email(receiver: str, subject: str, content: str) -> bool:
     msg['To']      = receiver
 
     # Send email
-    with smtplib.SMTP(config.email.smtp.host, config.email.smtp.port) as s:
+    with smtplib.SMTP(config.smtp.host, config.smtp.port) as s:
         s.starttls()  # Start TLS encryption
         s.login(config.smtp.user, config.smtp.password)  # Login to SMTP server
         s.sendmail(config.smtp.user, [receiver], msg.as_string())  # Send the email
