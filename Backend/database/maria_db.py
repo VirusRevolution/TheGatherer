@@ -1,13 +1,15 @@
 import pymysql
-from pymysql import ProgrammingError
-
 from config.config      import config
 from database.constants import *
 from database.user_db   import UserDB
+from fastapi            import HTTPException, status
 from logging            import getLogger
+from model.user         import User, SessionData
+from pymysql            import ProgrammingError
+from pymysql.cursors    import DictCursor
 from uuid               import uuid4
 
-from model.user import User, SessionData
+
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
@@ -34,6 +36,7 @@ class MariaDB(UserDB):
         self._update_tables()
         LOG.info(f"Connected to database at {config.db.host}")
 
+
     def _create_table_institutions(self):
         with self.connection.cursor() as cursor:
             sql = f"""
@@ -45,7 +48,8 @@ class MariaDB(UserDB):
             );"""
             cursor.execute(sql)
             self.connection.commit()
-        LOG.debug("Settings table created or already exists")
+        LOG.debug(f"{TABLE_INSTITUTIONS} table created or already exists")
+
 
     def _create_table_settings(self):
         """
@@ -57,7 +61,8 @@ class MariaDB(UserDB):
         with self.connection.cursor() as cursor:
             cursor.execute(sql)
             self.connection.commit()
-        LOG.debug("Settings table created or already exists")
+        LOG.debug(f"{TABLE_SETTINGS} table created or already exists")
+
 
     def _create_table_users(self):
         with self.connection.cursor() as cursor:
@@ -70,7 +75,20 @@ class MariaDB(UserDB):
             )"""
             cursor.execute(sql)
             self.connection.commit()
-        LOG.debug("Settings table created or already exists")
+        LOG.debug(f"{TABLE_USERS} table created or already exists")
+
+
+    def _create_table_sessions(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_SESSIONS} (
+                {USER_ID} VARCHAR(255),
+                {SESSION_ID}    VARCHAR(255),
+                {EXPIRATION} TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 30 MINUTE)
+            )"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_SESSIONS} table created or already exists")
 
 
     def _get_db_version(self) -> int:
@@ -90,6 +108,7 @@ class MariaDB(UserDB):
 
         return int(result[0])
 
+
     def _update0(self) -> int:
         """
         this method is used to create the settings table
@@ -97,6 +116,7 @@ class MariaDB(UserDB):
         """
         self._create_table_settings()
         return 1
+
 
     def _update1(self) -> int:
         """
@@ -106,6 +126,16 @@ class MariaDB(UserDB):
         self._create_table_institutions()
         self._create_table_users()
         return 2
+
+
+    def _update2(self) -> int:
+        """
+        this method is used to create the settings table
+        :return: new value db_version
+        """
+        self._create_table_sessions()
+        return 3
+
 
     def _update_tables(self):
         """
@@ -117,9 +147,12 @@ class MariaDB(UserDB):
             db_version = self._update0()
         if db_version == 1:
             db_version = self._update1()
+        if db_version == 2:
+            db_version = self._update2()
         # create/update tables here
 
         self._write_db_version(db_version)
+
 
     def _write_db_version(self, version: int) -> None:
         """
@@ -135,21 +168,84 @@ class MariaDB(UserDB):
 # start of public methods
 
     def create_otp_for(self, email: str) -> str:
+        user = self.get_user(email)
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown user")
         otp = str(uuid4())
-        # todo: store
+        with self.connection.cursor() as cursor:
+            # TODO: currently the {TABLE_SESSIONS} is also used to store one-time passwords. In the future, they should go to a separate table
+            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (email, otp))
+            self.connection.commit()
         return str(otp)
+
 
     def create_session_for(self, user: User) -> SessionData:
         session_id = str(uuid4())
-        # TODO: create + store session, assign expiration time, return session id
+        with self.connection.cursor() as cursor:
+            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (user.email, session_id))
+            self.connection.commit()
+
         return SessionData(session_id=session_id, user=user)
 
+
+    def get_user(self, email: str) -> User|None:
+        # Look up the user by email in the users table
+        is_admin = email in config.admin_users
+
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(
+                f"SELECT * FROM {TABLE_USERS} WHERE {USER_ID} = %s",
+                (email,)
+            )
+            row = cursor.fetchone()
+            if row is None:
+                if is_admin:
+                    return User(email=email, name=email, projects=[], is_admin=True)
+                return None
+
+            name = row[NAME]
+
+            return User(email=email, name=name, projects=[], is_admin=is_admin)
+
+
     def get_user_by_otp(self, otp: str) -> User | None:
-        # todo: check otp is valid
-        # todo: load user
-        return User(email="john.doe@example.com",name="John Doe", projects=[], is_admin=False)
+        # Step 1: Look up the OTP in the sessions table to get the email
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT *, NOW() AS NOW FROM {TABLE_SESSIONS} WHERE {SESSION_ID} = %s", (otp,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+
+            cursor.execute(f"DELETE FROM {TABLE_SESSIONS} WHERE {SESSION_ID} = %s",(otp, )) # drop one-time password
+            self.connection.commit()
+
+            expiration = row[EXPIRATION]
+            now        = row['NOW']
+            if expiration < now:
+                return None
+
+            return self.get_user(row[USER_ID])
+
+
 
     def get_session(self, session_id: str) -> SessionData | None:
-        # todo: check session id is valid
-        # todo: load and return session data if it is
-        pass
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT *, NOW() AS NOW FROM {TABLE_SESSIONS} WHERE {SESSION_ID} = %s", (session_id,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+
+            expiration = row[EXPIRATION]
+            now        = row['NOW']
+            if expiration < now: # drop expired session
+                cursor.execute(f"DELETE FROM {TABLE_SESSIONS} WHERE {SESSION_ID} = %s",(session_id, )) # drop one-time password
+                self.connection.commit()
+                return None
+            else:
+                cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = NOW() WHERE {SESSION_ID} = %s", (session_id,)) # extend
+                self.connection.commit()
+
+            user = self.get_user(row[USER_ID])
+            if user is None:
+                return None
+            return SessionData(session_id=session_id, expiration=expiration, user=user)

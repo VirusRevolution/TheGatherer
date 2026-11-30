@@ -1,7 +1,6 @@
 import smtplib
-
-from config.config import config
-from email.mime.text        import MIMEText
+from config.config   import config
+from email.mime.text import MIMEText
 
 
 def send_email(receiver: str, subject: str, content: str) -> bool:

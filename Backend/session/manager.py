@@ -1,9 +1,8 @@
-from typing import Annotated
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
 from database.user_db import UserDB
-from model.user import SessionData
+from fastapi          import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from model.user       import SessionData
+from typing           import Annotated
 
 bearer = HTTPBearer()
 

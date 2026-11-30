@@ -1,6 +1,6 @@
 import logging
-from logging import DEBUG, ERROR, getLogger, INFO, WARNING
 from config.config import config
+from logging       import DEBUG, ERROR, getLogger, INFO, WARNING
 
 LOG = getLogger("Logging")
 

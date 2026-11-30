@@ -1,6 +1,6 @@
-from constants.misc import GET, POST
-from fastapi           import APIRouter, Header
-from logging           import getLogger
+from constants.misc import GET
+from fastapi        import APIRouter
+from logging        import getLogger
 
 
 LOG = getLogger("api")

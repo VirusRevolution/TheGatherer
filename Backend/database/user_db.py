@@ -1,6 +1,4 @@
-from logging import getLogger
-
-from model.user import User, OneTimePassword, SessionData
+from model.user import User, SessionData
 
 
 def not_implemented():
@@ -22,7 +20,7 @@ class UserDB:
         """
         not_implemented()
 
-    def get_user(self, email: str) -> User:
+    def get_user(self, email: str) -> User|None:
         """
         get a user out of the database
         :param email:

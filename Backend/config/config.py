@@ -1,6 +1,6 @@
 import logging, yaml
-from model.errors  import MissingConfigError
 from model.dotdict import DotDict
+from model.errors  import MissingConfigError
 from pathlib       import Path
 
 logger = logging.getLogger("Configuration")

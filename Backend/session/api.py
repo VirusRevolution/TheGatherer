@@ -1,15 +1,12 @@
-from logging import getLogger
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, status
-
+from config.config    import config
+from constants.misc   import POST
+from fastapi          import APIRouter, Depends, HTTPException, status
+from logging          import getLogger
 from message.messages import send_email
-from config.config     import config
-from constants.misc import GET, POST, COOKIE_KEY
-from model.requests import SessionRequest
-
-from model.user import SessionData
-from session.manager import SessionManager
+from model.requests   import SessionRequest
+from model.user       import SessionData
+from session.manager  import SessionManager
+from typing           import Annotated
 
 LOG = getLogger(__name__)
 
