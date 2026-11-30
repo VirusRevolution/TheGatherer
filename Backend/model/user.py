@@ -15,6 +15,7 @@ class User(BaseModel):
     is_admin: bool
 
 class SessionData(BaseModel):
+    session_id : str
     expiration : datetime = datetime.now() + SESSION_DURATION
     user: User
 

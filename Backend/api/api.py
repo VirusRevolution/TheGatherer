@@ -1,6 +1,3 @@
-import uuid
-
-from config.config     import config
 from constants.misc import GET, POST
 from fastapi           import APIRouter, Header
 from logging           import getLogger

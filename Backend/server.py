@@ -8,6 +8,7 @@ from fastapi.staticfiles     import StaticFiles
 
 from database.maria_db import MariaDB
 from session.api import SessionAPI
+from session.manager import SessionManager
 from utils.logging_extension import add_logging_level, setup_logging
 
 LOG = getLogger("server")
@@ -25,9 +26,10 @@ if __name__ == "__main__":
     }
 
     database = MariaDB()
+    session_manager = SessionManager(database)
     app = FastAPI()
     app.include_router(API(), prefix="/api")
-    app.include_router(SessionAPI(database), prefix="/api/session")
+    app.include_router(SessionAPI(session_manager), prefix="/api/session")
     app.mount("/", StaticFiles(directory="../Frontend/dist", html=True), name="static")
     app.add_middleware(
         CORSMiddleware,
