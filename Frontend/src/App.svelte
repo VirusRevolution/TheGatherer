@@ -1,12 +1,8 @@
 <script>
+    import { Router, Route } from 'svelte-tiny-router';
     import Hello from './routes/Hello.svelte';
+    import Login from './routes/Login.svelte';
 </script>
-
-<main>
-  <h1>Frontend</h1>
-  <Hello/>
-  <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
-</main>
 
 <style>
   .logo {
@@ -25,3 +21,12 @@
     color: #888;
   }
 </style>
+
+<main>
+    <h1>Frontend</h1>
+    <Hello/>
+    <Router>
+        <Route path="/login" component={Login} />
+    </Router>
+    <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
+</main>

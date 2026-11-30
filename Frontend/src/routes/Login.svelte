@@ -9,3 +9,14 @@
 
 -->
 
+<script>
+    let email = $state("");
+</script>
+
+<fieldset>
+    <legend>OTP</legend>
+    <label>
+    	<input bind:value={email} type="text"/>
+        Email
+    </label>
+</fieldset>
