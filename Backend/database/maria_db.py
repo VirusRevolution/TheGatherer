@@ -139,14 +139,15 @@ class MariaDB(UserDB):
         # todo: store
         return str(otp)
 
-    def create_session_for(self, user: User) -> str:
-        # create session, assign expiration time, return session id
-        pass
+    def create_session_for(self, user: User) -> SessionData:
+        session_id = str(uuid4())
+        # TODO: create + store session, assign expiration time, return session id
+        return SessionData(session_id=session_id, user=user)
 
     def get_user_by_otp(self, otp: str) -> User | None:
         # todo: check otp is valid
         # todo: load user
-        pass
+        return User(email="john.doe@example.com",name="John Doe", projects=[], is_admin=False)
 
     def get_session(self, session_id: str) -> SessionData | None:
         # todo: check session id is valid

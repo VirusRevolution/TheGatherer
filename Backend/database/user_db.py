@@ -52,7 +52,7 @@ class UserDB:
         """
         not_implemented()
 
-    def create_session_for(self, user: User) -> str:
+    def create_session_for(self, user: User) -> SessionData:
         """
         create a session, return session id
         """

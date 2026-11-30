@@ -42,5 +42,4 @@ class SessionAPI(APIRouter):
 
 
     def _validate(self, otp: str):
-        session = self._session_manager.create_session(otp)
-        return session
+        return self._session_manager.create_session(otp)

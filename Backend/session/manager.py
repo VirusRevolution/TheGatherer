@@ -23,8 +23,7 @@ class SessionManager:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        session_id = self.user_db.create_session_for(user)
-        return SessionData(session_id=session_id, user=user)
+        return self.user_db.create_session_for(user)
 
     def __call__(self, credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)]) -> SessionData:
         # Adapt this to your database API.
