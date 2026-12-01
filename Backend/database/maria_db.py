@@ -48,6 +48,57 @@ class MariaDB(UserDB):
         self.connection = connection
         self._update_tables()
 
+    def _create_table_aliquots(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
+                {ID} VARCHAR(64) PRIMARY KEY,
+                {BATCH_ID},
+                {CREATION_TIME} ,
+                {RESPONSIBLE}
+            );"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_ALIQUOTS} table created or already exists")
+
+    def _create_table_batches(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_BATCHES} (
+                {ID}            VARCHAR(64) PRIMARY KEY,
+                {VIRUS}          VARCHAR(255) NOT NULL,
+                {CREATION_TIME},
+                {RESPONSIBLE}
+            );"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_BATCHES} table created or already exists")
+
+    def _create_table_experiments(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENTS} (
+                {ID} VARCHAR(64) PRIMARY KEY,
+                {NAME} VARCHAR(255) NOT NULL,
+                {DESCRIPTION} TEXT,
+                {RESPONSIBLE},
+                {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_EXPERIMENTS} table created or already exists")
+
+    def _create_table_experiment_aliquots(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
+                {EXPERIMENT} VARCHAR(64) REFERENCES {TABLE_EXPERIMENTS}({ID}),
+                {ALIQUOT} VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
+                PRIMARY KEY ({EXPERIMENT}, {ALIQUOT})
+            );"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
 
     def _create_table_institutions(self):
         with self.connection.cursor() as cursor:
@@ -56,7 +107,7 @@ class MariaDB(UserDB):
                 {ID}            INT PRIMARY KEY,
                 {NAME}          VARCHAR(255) NOT NULL,
                 {DEPARTMENT}    VARCHAR(255),
-                {CREATION_TIME} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                {CREATION_TIME}
             );"""
             cursor.execute(sql)
             self.connection.commit()
@@ -76,20 +127,6 @@ class MariaDB(UserDB):
         LOG.debug(f"{TABLE_SETTINGS} table created or already exists")
 
 
-    def _create_table_users(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_USERS} (
-                {USER_ID} VARCHAR(255) PRIMARY KEY,
-                {NAME}    VARCHAR(255),
-                {INSTITUTION}   INT REFERENCES {TABLE_INSTITUTIONS}({ID}) ON UPDATE CASCADE,
-                {CREATION_TIME} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_USERS} table created or already exists")
-
-
     def _create_table_sessions(self):
         with self.connection.cursor() as cursor:
             sql = f"""
@@ -101,6 +138,20 @@ class MariaDB(UserDB):
             cursor.execute(sql)
             self.connection.commit()
         LOG.debug(f"{TABLE_SESSIONS} table created or already exists")
+
+
+    def _create_table_users(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_USERS} (
+                {USER_ID} VARCHAR(255) PRIMARY KEY,
+                {NAME}    VARCHAR(255),
+                {INSTITUTION}   INT REFERENCES {TABLE_INSTITUTIONS}({ID}) ON UPDATE CASCADE,
+                {CREATION_TIME}
+            )"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_USERS} table created or already exists")
 
 
     def _get_db_version(self) -> int:
@@ -124,7 +175,7 @@ class MariaDB(UserDB):
     def _update0(self) -> int:
         """
         this method is used to create the settings table
-        :return: new value db_version
+        :return: new value for db_version
         """
         self._create_table_settings()
         return 1
@@ -133,7 +184,7 @@ class MariaDB(UserDB):
     def _update1(self) -> int:
         """
         this method is used to create the settings table
-        :return: new value db_version
+        :return: new value for db_version
         """
         self._create_table_institutions()
         self._create_table_users()
@@ -142,12 +193,23 @@ class MariaDB(UserDB):
 
     def _update2(self) -> int:
         """
-        this method is used to create the settings table
-        :return: new value db_version
+        this method is used to create the sessions table
+        :return: new value for db_version
         """
         self._create_table_sessions()
         return 3
 
+
+    def _update3(self) -> int:
+        """
+        this method is used to create the tables for the top-level structure
+        :return: new value db_version
+        """
+        self._create_table_batches()
+        self._create_table_aliquots()
+        self._create_table_experiments()
+        self._create_table_experiment_aliquots()
+        return 3
 
     def _update_tables(self):
         """
@@ -161,6 +223,8 @@ class MariaDB(UserDB):
             db_version = self._update1()
         if db_version == 2:
             db_version = self._update2()
+        if db_version == 3:
+            db_version = self._update3()
         # create/update tables here
 
         self._write_db_version(db_version)

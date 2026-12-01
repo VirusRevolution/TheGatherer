@@ -17,7 +17,7 @@ class Aliquot(BaseModel):
 
 class Experiment(BaseModel):
     id: str
-    title: str
+    name: str
     description: str
     responsible_person: User
     date: datetime

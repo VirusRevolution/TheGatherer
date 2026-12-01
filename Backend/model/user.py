@@ -1,7 +1,6 @@
 from datetime   import datetime, timedelta
-from model.base import UserId
 from pydantic   import BaseModel
-
+from model.base import UserId
 
 SESSION_DURATION = timedelta(minutes=30) # todo: make configurable
 
