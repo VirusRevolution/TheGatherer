@@ -3,6 +3,7 @@ from model.base import CreationTime
 from model.user import User
 from pydantic   import BaseModel
 
+# https://vj.srsoftware.de/wiki/CRC%20Data%20formats%3A%20Top%20levels/view
 
 class Batch(BaseModel):
     id: str
