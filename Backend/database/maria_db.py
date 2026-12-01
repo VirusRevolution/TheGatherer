@@ -40,7 +40,7 @@ class MariaDB(UserDB):
                 )
                 LOG.info(f"Connected to database at {host}:{config.db.port}")
                 break
-            except OperationalError as oe:
+            except Exception as oe:
                 if hasattr(oe,'original_exception') and (isinstance(oe.original_exception,ConnectionRefusedError) or isinstance(oe.original_exception,gaierror)):
                     LOG.warning(oe)
         if connection is None:
