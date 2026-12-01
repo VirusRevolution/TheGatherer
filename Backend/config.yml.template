@@ -1,5 +1,7 @@
 db:
-  host: your local ip address
+  hosts:
+    - your local ip address
+    - fallback address
   user: crc_user
   password: crc_password
   database: crc_db

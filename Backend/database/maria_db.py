@@ -1,3 +1,5 @@
+from socket import gaierror
+
 import pymysql
 from config.config      import config
 from database.constants import *
@@ -5,7 +7,7 @@ from database.user_db   import UserDB
 from fastapi            import HTTPException, status
 from logging            import getLogger
 from model.user         import User, SessionData
-from pymysql            import ProgrammingError
+from pymysql import ProgrammingError, OperationalError
 from pymysql.cursors    import DictCursor
 from uuid               import uuid4
 
@@ -26,15 +28,25 @@ class MariaDB(UserDB):
         create connection to MariaDB, update tables if required
         """
         super().__init__()
-        self.connection = pymysql.connect(
-            host=config.db.host,
-            user=config.db.user,
-            password=config.db.password,
-            database=config.db.database,
-            port=config.db.port
-        )
+        connection = None
+        for host in config.db.hosts:
+            try:
+                connection = pymysql.connect(
+                    host=host,
+                    user=config.db.user,
+                    password=config.db.password,
+                    database=config.db.database,
+                    port=config.db.port
+                )
+                LOG.info(f"Connected to database at {host}:{config.db.port}")
+                break
+            except OperationalError as oe:
+                if hasattr(oe,'original_exception') and (isinstance(oe.original_exception,ConnectionRefusedError) or isinstance(oe.original_exception,gaierror)):
+                    LOG.warning(oe)
+        if connection is None:
+            raise Exception("Failed to establish database connection!")
+        self.connection = connection
         self._update_tables()
-        LOG.info(f"Connected to database at {config.db.host}")
 
 
     def _create_table_institutions(self):
