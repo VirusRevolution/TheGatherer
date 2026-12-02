@@ -11,7 +11,7 @@ from pymysql import ProgrammingError, OperationalError
 from pymysql.cursors    import DictCursor
 from uuid               import uuid4
 
-
+from session.constants import SESSION_DURATION
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
@@ -133,7 +133,7 @@ class MariaDB(UserDB):
             CREATE TABLE IF NOT EXISTS {TABLE_SESSIONS} (
                 {USER_ID} VARCHAR(255),
                 {SESSION_ID}    VARCHAR(255),
-                {EXPIRATION} TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL 30 MINUTE)
+                {EXPIRATION} TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL {SESSION_DURATION} SECOND)
             )"""
             cursor.execute(sql)
             self.connection.commit()
@@ -319,7 +319,7 @@ class MariaDB(UserDB):
                 LOG.debug(f"Dropped session {session_id}.")
                 return None
             else:
-                cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = NOW() WHERE {SESSION_ID} = %s", (session_id,)) # extend
+                cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = (CURRENT_TIMESTAMP + INTERVAL %s SECOND) WHERE {SESSION_ID} = %s", (SESSION_DURATION, session_id,)) # extend
                 self.connection.commit()
                 LOG.debug(f"Extended session {session_id}.")
 

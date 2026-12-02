@@ -16,6 +16,7 @@ class SessionAPI(APIRouter):
         self._session_manager = session_manager
 
         async def user_info(session: Annotated[SessionData, Depends(session_manager)]):
+            # the Depends annotation runs session_manager.__call__ to extract the session id from the cookie and load the session
             return self._user_info(session)
 
         self.add_api_route("/user",  user_info, methods=["GET"])

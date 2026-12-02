@@ -1,0 +1,1 @@
+SESSION_DURATION = 3600 # seconds
