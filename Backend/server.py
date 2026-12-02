@@ -1,14 +1,13 @@
 import uvicorn
 from api.api                 import API
 from config.config           import config
+from database.maria_db       import MariaDB
 from logging                 import DEBUG, getLogger
 from fastapi                 import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles     import StaticFiles
-
-from database.maria_db import MariaDB
-from session.api import SessionAPI
-from session.manager import SessionManager
+from frontend.handler        import Frontend
+from session.api             import SessionAPI
+from session.manager         import SessionManager
 from utils.logging_extension import add_logging_level, setup_logging
 
 LOG = getLogger("server")
@@ -30,7 +29,7 @@ if __name__ == "__main__":
     app = FastAPI()
     app.include_router(API(), prefix="/api")
     app.include_router(SessionAPI(session_manager), prefix="/api/session")
-    app.mount("/", StaticFiles(directory="../Frontend/dist", html=True), name="static")
+    app.include_router(Frontend(), prefix="")
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=".*",

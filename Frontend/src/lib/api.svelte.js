@@ -1,7 +1,7 @@
 const api_base = construct_api_url();
 
 function construct_api_url(){
-	let url = window.location.href;
+	let url = window.location.origin + '/';
 	if (url.includes(':5173/')) url = url.replace(':5173/',':8000/')
     return url+'api/';
 }
