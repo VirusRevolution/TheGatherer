@@ -1,8 +1,8 @@
 <script>
     import { Router, Route } from 'svelte-tiny-router';
     import { user } from './lib/user.svelte';
-    import Hello from './routes/Hello.svelte';
-    import Login from './routes/Login.svelte';
+    import Hello from './components/Hello.svelte';
+    import Login from './components/Login.svelte';
 </script>
 
 <style>
@@ -23,15 +23,15 @@
   }
 </style>
 
+<Router>
 {#if !user.name}
 <Login />
 {:else}
 <main>
-    <h1>Welcome, {user.name}</h1>
-    <Hello/>
-    <Router>
-        <Route path="/login" component={Login} />
-    </Router>
+    <h1>Hello, {user.name}</h1>
+    <Hello />
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
 </main>
 {/if}
+</Router>
+
