@@ -1,7 +1,7 @@
 import uvicorn
 from api.api                 import API
 from config.config           import config
-from database.maria_db       import MariaDB
+from database.mariadb.maria_db import MariaDB
 from logging                 import DEBUG, getLogger
 from fastapi                 import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
