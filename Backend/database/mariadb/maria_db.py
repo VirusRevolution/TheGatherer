@@ -3,6 +3,7 @@ from socket import gaierror
 import pymysql
 from config.config         import config
 from database.constants    import *
+from database.mariadb.session import SessionPart
 from database.mariadb.user import UserPart
 from fastapi               import HTTPException, status
 from logging               import getLogger
@@ -16,7 +17,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(UserPart):
+class MariaDB(SessionPart, UserPart):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -124,21 +125,6 @@ class MariaDB(UserPart):
             cursor.execute(sql)
             self.connection.commit()
         LOG.debug(f"{TABLE_SETTINGS} table created or already exists")
-
-
-    def _create_table_sessions(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_SESSIONS} (
-                {USER_ID} VARCHAR(255),
-                {SESSION_ID}    VARCHAR(255),
-                {EXPIRATION} TIMESTAMP NOT NULL DEFAULT (CURRENT_TIMESTAMP + INTERVAL {SESSION_DURATION} SECOND)
-            )"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_SESSIONS} table created or already exists")
-
-
 
 
     def _get_db_version(self) -> int:
