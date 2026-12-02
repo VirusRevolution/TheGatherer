@@ -209,7 +209,7 @@ class MariaDB(UserDB):
         self._create_table_aliquots()
         self._create_table_experiments()
         self._create_table_experiment_aliquots()
-        return 3
+        return 4
 
     def _update_tables(self):
         """
