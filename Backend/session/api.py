@@ -27,7 +27,7 @@ class SessionAPI(APIRouter):
         # TODO: check if user is either in config.admin_users or in the user_db
         otp = self._session_manager.create_otp_for(email)
         try:
-            send_email(email,"Your login otp",f"Your login otp is {otp}. Go to {config.web.base_url}/login?otp={otp} to login.")
+            send_email(email,"Your login otp",f"Your login otp is {otp}. Go to {config.web.base_url}?otp={otp} to login.")
             return f"An email with a one-time password has been sent to {email}!"
         except Exception as e:
             detail = f"Failed to send OTP to {email}"

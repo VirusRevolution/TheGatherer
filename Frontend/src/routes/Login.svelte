@@ -1,67 +1,83 @@
-<!--
-
-* create a simple form that takes an email
-* post {email:<input>} to <base_url>/api/session/otp, this will send an email to the given address.
-* The address contains a link to <base_url>/login?otp=<token>
-* So when a token is posted to that page, this token should sent via GET request to <base_url>/api/session/validate/<token>, this returns something like {"session_id":"4f8d9dba-3e76-442e-8f80-98c9a60c0c97","expiration":"2026-11-30T19:01:47.091941","user":{"email":"stephan.richter@uni-jena.de","name":"stephan.richter@uni-jena.de","projects":[],"is_admin":true}}
-* from that data, extract the session_id and set it as cookie
-* the get and post methods in lib/api.svelte.js take care, that these credentials are sent to the backend with each request
-
--->
-
 <script>
     import { onMount }       from 'svelte';
-    import { useTinyRouter } from 'svelte-tiny-router';
     import { get, post }     from '../lib/api.svelte.js';
+    import { user }          from '../lib/user.svelte.js';
 
-    const router   = useTinyRouter();
     let email      = $state("");
-    let message    = $state("");
+    let status    = $state("processing");
     let disabled   = $state(false);
 
     async function onsubmit(event){
         event.preventDefault();
         if (disabled) return;
         disabled = true;
-        message    = "";
         try {
-            const response = await post("session/otp", { email });
-            message        = response.ok ? "Check your email for a sign-in link." : "Unable to request a sign-in link. Please try again.";
+            const resp = await post("session/otp", { email });
+            status     = resp.ok ? "email_sent" : "email_failed";
         } catch {
-            message = "Unable to contact the server. Please try again.";
+            status = "no_server";
         } finally {
             disabled = false;
         }
     }
 
-    async function validateToken(){
-        const otp = router.getQueryParam("otp");
+    async function validateToken(otp){
         if (disabled || !otp) return
         disabled = true;
-        router.removeQueryParams(["otp"]);
 
-        message = "";
+        status = "";
         try {
             const response = await get(`session/validate/${encodeURIComponent(otp)}`);
-            if (!response.ok) {
-                message = response.status === 401 ? "This link is invalid or expired. Please request a new link." : "Unable to validate the sign-in link. Please try again.";
-                return;
-            }
-            const session = await response.json();
-            if (typeof session?.session_id !== "string" || !session.session_id) {
-                message = "Invalid session response. Please request a new link.";
-                return;
-            }
+            if (!response.ok) return "validation_failed";
+            const json = await response.json();
+            if (typeof json?.session_id !== "string" || !json.session_id) return "session_failed";
+            if (typeof json?.user === 'object') Object.assign(user, json.user); // merge received user properties into user object
             // SET COOKIE
-            document.cookie = `session_id=${encodeURIComponent(session.session_id)}; Path=/; SameSite=Lax`;
-            message         = "Sign-in link accepted.";
+            document.cookie = `session_id=${encodeURIComponent(json.session_id)}; Path=/; SameSite=Lax`;
+            return "logged_id";
         } catch {
-            message = "Unable to confirm sign-in. Please request a new link.";
+            return "validation_failed";
         } finally {
             disabled = false;
         }
     }
-    onMount(validateToken);
+
+    function getCookieByName(name) {
+        const cookies = document.cookie.split(";");
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "="))  return cookie.substring(name.length + 1);
+        }
+        return null;
+    }
+
+    async function load_user(){
+        const resp = await get('session/user');
+        if (resp.ok){
+            const json = await resp.json();
+            Object.assign(user, json); // merge received user properties into user object
+            return true;
+        }
+        status = "user_failed";
+        return false;
+    }
+
+    async function check_user(){
+        if (user.name) return;
+        const session_id = getCookieByName('session_id');
+        if (session_id && await load_user()) {
+            status = 'logged_in';
+            return;
+        };
+        const urlParams = new URLSearchParams(window.location.search);
+        const otp = urlParams.get('otp');
+        if (otp) {
+            status = await validateToken(otp);
+        } else status = "logged_out";
+
+    }
+
+    onMount(check_user);
 </script>
 
 <style>
@@ -78,4 +94,21 @@
     </label>
     <button {disabled}>Send sign-in link</button>
 </form>
-<p role="status">{disabled ? "Please wait…" : message}</p>
+
+{#if status == 'processing'}
+<span>Checking session validity…</span>
+{:else if status == 'email_sent' }
+<span>One time password sent. Please check your mail at {email}</span>
+{:else if status == 'email_failed' }
+<span>Failed to send email to {email}!</span>
+{:else if status == 'user_failed' }
+<span>Failed to load user.</span>
+{:else if status == 'logged_out'}
+<span>You are not logged in.</span>
+{:else if status == 'no_server'}
+<span>Unable to reach backend.</span>
+{:else if status == 'validation_failed'}
+<span>Unknown or invalid one-time password!</span>
+{:else}
+<span>{status}</span>
+{/if}

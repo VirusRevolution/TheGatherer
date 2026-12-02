@@ -1,5 +1,5 @@
 from database.user_db import UserDB
-from fastapi          import Depends, HTTPException, status
+from fastapi          import Cookie, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from model.user       import SessionData
 from typing           import Annotated
@@ -24,12 +24,18 @@ class SessionManager:
 
         return self.user_db.create_session_for(user)
 
-    def __call__(self, credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)]) -> SessionData:
+    def __call__(self, session_id: Annotated[str| None, Cookie()]) -> SessionData:
         # Adapt this to your database API.
-        session_id = credentials.credentials
+        if not session_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing session cookie",
+            )
         user = self.user_db.get_session(session_id)
-
         if user is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key", headers={"WWW-Authenticate": "Bearer"})
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid session",
+            )
 
         return user
