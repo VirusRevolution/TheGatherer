@@ -316,10 +316,12 @@ class MariaDB(UserDB):
             if expiration < now: # drop expired session
                 cursor.execute(f"DELETE FROM {TABLE_SESSIONS} WHERE {SESSION_ID} = %s",(session_id, )) # drop one-time password
                 self.connection.commit()
+                LOG.debug(f"Dropped session {session_id}.")
                 return None
             else:
                 cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = NOW() WHERE {SESSION_ID} = %s", (session_id,)) # extend
                 self.connection.commit()
+                LOG.debug(f"Extended session {session_id}.")
 
             user = self.get_user(row[USER_ID])
             if user is None:

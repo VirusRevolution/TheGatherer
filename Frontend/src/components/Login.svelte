@@ -1,10 +1,12 @@
 <script>
     import { onMount }       from 'svelte';
+    import { useTinyRouter } from 'svelte-tiny-router';
     import { get, post }     from '../lib/api.svelte.js';
     import { user }          from '../lib/user.svelte.js';
 
+    const router   = useTinyRouter();
     let email      = $state("");
-    let status    = $state("processing");
+    let status     = $state("processing");
     let disabled   = $state(false);
 
     async function onsubmit(event){
@@ -63,18 +65,15 @@
     }
 
     async function check_user(){
+        const otp = router.getQueryParam("otp");
+        if (otp) router.removeQueryParams(["otp"]);
         if (user.name) return;
         const session_id = getCookieByName('session_id');
         if (session_id && await load_user()) {
             status = 'logged_in';
             return;
-        };
-        const urlParams = new URLSearchParams(window.location.search);
-        const otp = urlParams.get('otp');
-        if (otp) {
-            status = await validateToken(otp);
-        } else status = "logged_out";
-
+        }
+        status = otp ? await validateToken(otp) : "logged_out";
     }
 
     onMount(check_user);
