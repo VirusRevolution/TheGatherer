@@ -7,11 +7,29 @@ BACK_PORT=$$(yq -r .ports.backend config.yml)
 
 default: development_environment
 
-# run a development environment, consisting of a databse container and the software in a container
+################################################################
+
+# stops all running containers related to the project
+clean:
+	podman rm -f ${PROJECT}_db ${PROJECT}_web
+
+# halts running instance of MARIADB, relaunches and initializes MARIADB
+db_init: db_stop local_database
+	@DB=$$(yq -r .db.database Backend/config.yml); \
+	USER=$$(yq -r .db.user Backend/config.yml); \
+	PASS=$$(yq -r .db.password Backend/config.yml); \
+	echo "create database $${DB}; use $${DB}; grant all privileges on $${DB}.* to '$${USER}'@'%' identified by '$${PASS}'; flush privileges; exit;" | podman exec -ti ${PROJECT}_db mariadb -u root -p${DB_ROOT_PASS}
+
+# stops running MARIADB
+db_stop:
+	-podman rm -f ${PROJECT}_db
+
+# run a development environment, consisting of a database container and the software in a container
 development_environment: local_database local_webservice
 
-network:
-	-podman network create ${PROJECT}_net
+# build a container image to run the code in
+image:
+	podman build -t ${PROJECT} .
 
 # launch the database for local development in a container
 local_database: local_storage network
@@ -23,10 +41,17 @@ local_database: local_storage network
 		 --detach docker.io/mariadb:latest \
 	&& sleep 5
 
+local_frontend: image
+	@podman run --name ${PROJECT}_web \
+	  --replace \
+	  --volume $$(pwd):/opt/crc \
+	  --network ${PROJECT}_net \
+	  -p 127.0.0.1:${FRONT_PORT}:5173 \
+	  -ti ${PROJECT} npm run dev -- --host
 
-# build a container image to run the code in
-image:
-	podman build -t ${PROJECT} .
+# make sure the storage directory exists
+local_storage:
+	mkdir -p ${STORAGE}/mariadb
 
 # run the code in a container image
 local_webservice: image
@@ -38,18 +63,13 @@ local_webservice: image
 	  -p ${BACK_PORT}:8000 \
 	  -ti ${PROJECT}
 
-# make sure the storage directory exists
-local_storage:
-	mkdir -p ${STORAGE}/mariadb
+# create network to link containers. Fail over id it already exists
+network:
+	-podman network create ${PROJECT}_net
 
-clean:
-	podman rm -f ${PROJECT}_db ${PROJECT}_web
 
-db_init: db_stop local_database
-	@DB=$$(yq -r .db.database Backend/config.yml); \
-	USER=$$(yq -r .db.user Backend/config.yml); \
-	PASS=$$(yq -r .db.password Backend/config.yml); \
-	echo "create database $${DB}; use $${DB}; grant all privileges on $${DB}.* to '$${USER}'@'%' identified by '$${PASS}'; flush privileges; exit;" | podman exec -ti ${PROJECT}_db mariadb -u root -p${DB_ROOT_PASS}
 
-db_stop:
-	-podman rm -f ${PROJECT}_db
+
+
+
+

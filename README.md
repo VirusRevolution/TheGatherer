@@ -19,11 +19,15 @@ To launch the two containers (Code + DB), you need to install the following tool
 
 ## Provide configuration
 
-Copy the file `config.yml.template to config.yml` and edit it to fulfill your needs.
+Copy the file `config.yml.template` to `config.yml`in the repository root and edit it to fulfill your needs.
 
-## Launch DB and init
+The same needs to be done for `config.yml.template` in the **Backend** directory.
 
-If you set up [config.yml] and [Backend/config.yml] properly, you can launch `make db_init`:
+## First time _Database initialization_
+
+If you run the containers the first time, you will need to initialize the database in the corresponding container.
+
+Then launch `m̀ake db_init` in a terminal at the root of the repository.
 
 This will
 
@@ -32,13 +36,30 @@ This will
 * create a user with password as configured in [Backend/config.yml]
 * grant access to the created database to the corresponding user
 
-After that, you can launch the code locally by running `python server.py` in the Backend directory.
+## Starting the _Database_ later
 
-## Launch Backend in another container
+After the Database has been initialized, executing `m̀ake local_database` is sufficient to re-launch the database without initializing it again
+
+## Starting the _Frontend_ in development mode
+
+When you want to run the Backend from the IDE of you choice and only need to run the **Frontend** in a container, you can issue `make local_frontend` from a terminal at the repository root.
+
+This will launch a new container *the_gatherer_db*, mount the Frontend directory into it and run `npm run dev` within the container. The npm process then launches a local webserver at port 5173, so that you can access the frontend at http://localhost:5173.
+Any edits to files in the Frontend directory will be reflected at the browser.
+
+After that, you can launch the code _locally_ (non containerized) by running `python server.py` in the Backend directory.
+
+## Starting _Frontend_ and _Backend_ in container
+
+To launch both, a development instance of the _Frontend_ and the _Backend_ in a container, launch `make local_webservice`.
+
+The Backend will be run at http://localhost:8000 (presenting the latest compiled frontend version), while the development instance of the Frontend will be available at http://localhost:5173. 
+
+## Launch Database, Backend and Frontend with one command
 
 * open a terminal at the project root
 * issue `make`
-    * this will create a network in podman, so the containers can communicate with each other
+    * this will create a podman network *the_gatherer_net*, so the containers can communicate with each other
     * launch [mariadb] in a container
     * build an image containing a python runtime
     * launch a container with the python runtime and the code mounted into it 

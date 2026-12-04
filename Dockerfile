@@ -12,3 +12,4 @@ RUN echo '#!/bin/bash' > /launch \
 RUN chmod +x /launch
 CMD /launch
 EXPOSE 5173 8000
+WORKDIR /opt/crc/Frontend
