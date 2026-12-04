@@ -4,7 +4,10 @@ from model.projects import Project
 
 class ProjectDB:
 
-    def add_project_permission(self, project: str, permission: str):
+    def add_project_permission(self, project: str, permission: str) -> dict:
+        not_implemented()
+
+    def delete_permission(self, project: str, permission: str) -> dict:
         not_implemented()
 
     def get_project_by_permission(self, permission: str) -> list[Project]:

@@ -1,8 +1,8 @@
 from fastapi          import APIRouter, Depends, HTTPException, status
 
-from constants.misc import GET, POST
+from constants.misc import DELETE, GET, POST
 from database.project_api import ProjectDB
-from model.requests import AddPermissionRequest
+from model.requests import AddPermissionRequest, DeletePermissionRequest
 from model.user import SessionData
 from session.manager  import SessionManager
 from typing           import Annotated
@@ -15,19 +15,25 @@ class ProjectManager(APIRouter):
         super().__init__()
         self._project_db = project_db
 
-        async def add_project(session: Annotated[SessionData, Depends(session_manager)], request: AddPermissionRequest):
-            return self._add_project(session, request)
+        async def add_permission(session: Annotated[SessionData, Depends(session_manager)], request: AddPermissionRequest):
+            self._check_allowed('add_permission', session)
+            return self._project_db.add_project_permission(request.project, request.permission)
+
+
+        async def delete_permission(session: Annotated[SessionData, Depends(session_manager)], request: DeletePermissionRequest):
+            self._check_allowed('drop_permission', session)
+            return self._project_db.delete_permission(request.project, request.permission)
+
 
         async def list_projects(session: Annotated[SessionData, Depends(session_manager)]):
-            return self._list_projects(session)
+            self._check_allowed('list_projects', session)
+            return self._project_db.list_projects()
 
-        self.add_api_route("",    list_projects, methods=[GET])
-        self.add_api_route("/add", add_project,   methods=[POST])
+        self.add_api_route("",            list_projects,     methods=[GET])
+        self.add_api_route("/permission", add_permission,    methods=[POST])
+        self.add_api_route("/permission", delete_permission, methods=[DELETE])
 
-    def _add_project(self, session: SessionData, request: AddPermissionRequest):
-        self._check_allowed('add_permission', session)
-        self._project_db.add_project_permission(request.name, request.permission)
-        pass
+
 
     def _check_allowed(self, permission: str, session: SessionData):
         """
@@ -49,8 +55,3 @@ class ProjectManager(APIRouter):
 
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"You dont have the permission '{permission}'")
 
-
-
-    def _list_projects(self, session: SessionData):
-        self._check_allowed('list_projects', session)
-        return self._project_db.list_projects()

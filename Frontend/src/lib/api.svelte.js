@@ -6,6 +6,18 @@ function construct_api_url(){
     return url+'api/';
 }
 
+export function drop(endpoint,data){
+	return fetch(api_base+endpoint,{
+		credentials: 'include',
+		method: 'DELETE',
+		headers: {
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify(data)
+	})
+}
+
+
 export function get(endpoint){
 	return fetch(api_base+endpoint,{
 		credentials: 'include',

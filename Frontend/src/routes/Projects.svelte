@@ -1,9 +1,27 @@
 <script>
     import { onMount }   from 'svelte';
-    import { get, post } from '../lib/api.svelte';
+    import { drop, get, post } from '../lib/api.svelte';
 
     let projects = $state([]);
-    let new_project = $state({name:'', permission:''});
+    let request = $state({project:'', permission:''});
+
+    async function addPermission(ev){
+        const resp = await post('project/permission',request);
+        if (resp.ok){
+            loadProjects()
+        } else {
+            console.warn('No error handler for addPermission'); // TODO
+        }
+    }
+
+    async function dropPermission(project,permission){
+        const resp = await drop('project/permission',{project,permission});
+        if (resp.ok){
+            loadProjects()
+        } else {
+            console.warn('No error handler for loadProjects'); // TODO
+        }
+    }
 
     async function loadProjects(){
         const resp = await get('project');
@@ -14,14 +32,6 @@
         }
     }
 
-    async function saveNewProject(ev){
-        const resp = await post('project/add',new_project);
-        if (resp.ok){
-            loadProjects()
-        } else {
-            console.warn('No error handler for saveNewProject'); // TODO
-        }
-    }
 
     onMount(loadProjects);
 </script>
@@ -40,13 +50,13 @@
         <tr>
             <td>
                 New project permission:
-                <input type="text" bind:value={new_project.name} />
+                <input type="text" bind:value={request.project} />
             </td>
             <td>
-                <input type="text" bind:value={new_project.permission} />
+                <input type="text" bind:value={request.permission} />
             </td>
             <td>
-                <button onclick={saveNewProject}>save</button>
+                <button onclick={addPermission}>save</button>
             </td>
         </tr>
         {#each projects as project}
@@ -57,7 +67,7 @@
             {/if}
             <td>{permission}</td>
             <td>
-                <button>delete <span>{permission}</span></button>
+                <button onclick={ev => dropPermission(project.name,permission)}>delete <span>{permission}</span></button>
             </td>
         </tr>
         {/each}

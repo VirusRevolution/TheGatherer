@@ -5,8 +5,13 @@ we collect fastapi request types here
 """
 
 class AddPermissionRequest(BaseModel):
-    name: str
+    project: str
     permission: str
+
+class DeletePermissionRequest(BaseModel):
+    project: str
+    permission: str
+
 
 class SessionRequest(BaseModel):
     email: str
