@@ -4,9 +4,9 @@ from pydantic import BaseModel
 we collect fastapi request types here
 """
 
-class CreateProjectRequest(BaseModel):
+class AddPermissionRequest(BaseModel):
     name: str
-    path1: str
+    permission: str
 
 class SessionRequest(BaseModel):
     email: str

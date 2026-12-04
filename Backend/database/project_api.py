@@ -4,10 +4,10 @@ from model.projects import Project
 
 class ProjectDB:
 
-    def add_project_path(self, project: str, path: str):
+    def add_project_permission(self, project: str, permission: str):
         not_implemented()
 
-    def get_project_by_path(self, path: str) -> list[Project]:
+    def get_project_by_permission(self, permission: str) -> list[Project]:
         not_implemented()
 
     def list_projects(self) -> list[Project]:

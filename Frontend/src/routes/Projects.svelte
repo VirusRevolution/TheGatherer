@@ -3,7 +3,7 @@
     import { get, post } from '../lib/api.svelte';
 
     let projects = $state([]);
-    let new_project = $state({name:'', path1:''});
+    let new_project = $state({name:'', permission:''});
 
     async function loadProjects(){
         const resp = await get('project');
@@ -32,32 +32,32 @@
     <thead>
         <tr>
             <th>Name</th>
-            <th>Paths</th>
+            <th>Permissions</th>
             <th>Actions</th>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td>
-                New project path:
+                New project permission:
                 <input type="text" bind:value={new_project.name} />
             </td>
             <td>
-                <input type="text" bind:value={new_project.path1} />
+                <input type="text" bind:value={new_project.permission} />
             </td>
             <td>
                 <button onclick={saveNewProject}>save</button>
             </td>
         </tr>
         {#each projects as project}
-        {#each project.paths as path,idx}
+        {#each project.permissions as permission,idx}
         <tr>
             {#if idx === 0}
-            <td rowspan={project.paths.length}>{project.name}</td>
+            <td rowspan={project.permissions.length}>{project.name}</td>
             {/if}
-            <td>{path}</td>
+            <td>{permission}</td>
             <td>
-                <button>delete <span>{path}</span></button>
+                <button>delete <span>{permission}</span></button>
             </td>
         </tr>
         {/each}

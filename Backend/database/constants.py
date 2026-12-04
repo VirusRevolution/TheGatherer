@@ -23,7 +23,7 @@ EXPIRATION = "expiration"
 INSTITUTION = "institution"
 
 NAME = "name"
-PATH = "path"
+PERMISSION = "permission"
 PROJECT = "project"
 RESPONSIBLE = f"responsible_person VARCHAR(255) NOT NULL REFERENCES {TABLE_USERS}({USER_ID})"
 SESSION_ID = "session_id"

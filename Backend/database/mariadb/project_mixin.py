@@ -13,38 +13,38 @@ class ProjectMixin(ProjectDB):
             sql = f"""
                     CREATE TABLE IF NOT EXISTS {TABLE_PROJECT_PATHS} (
                         {PROJECT} VARCHAR(255),
-                        {PATH}    VARCHAR(255),
-                        PRIMARY KEY ({PROJECT}, {PATH})
+                        {PERMISSION} VARCHAR(255),
+                        PRIMARY KEY ({PROJECT}, {PERMISSION})
                     )"""
             cursor.execute(sql)
             self.connection.commit()
         LOG.debug(f"{TABLE_USERS} table created or already exists")
 
 
-    def add_project_path(self, project: str, path: str):
+    def add_project_permission(self, project: str, permission: str):
         with self.connection.cursor(cursor=DictCursor) as cursor:
-            query = f"INSERT INTO {TABLE_PROJECT_PATHS} ({PROJECT}, {PATH}) VALUES (%s, %s)"
-            values = (project, path)
+            query = f"INSERT INTO {TABLE_PROJECT_PATHS} ({PROJECT}, {PERMISSION}) VALUES (%s, %s)"
+            values = (project, permission)
             cursor.execute(query, values)
 
             return {
                 "project":project,
-                "path":path
+                "path":permission
             }
 
-    def get_project_by_path(self, path: str) -> list[Project]:
+    def get_project_by_permission(self, permission: str) -> list[Project]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
-            query = f"SELECT * FROM {TABLE_PROJECT_PATHS} WHERE path = %s"
-            cursor.execute(query,(path, ))
+            query = f"SELECT * FROM {TABLE_PROJECT_PATHS} WHERE {PERMISSION} = %s"
+            cursor.execute(query, (permission,))
             map = {}
             for row in cursor.fetchall():
                 name = row[PROJECT]
-                path = row[PATH]
+                permission = row[PERMISSION]
                 project = map.get(name, None)
                 if project is None:
-                    map[name] = Project(name=name, paths=[path])
+                    map[name] = Project(name=name, permissions=[permission])
                 else:
-                    project.paths.append(path)
+                    project.paths.append(permission)
 
             return list(map.values())
 
@@ -54,11 +54,11 @@ class ProjectMixin(ProjectDB):
             map = {}
             for row in cursor.fetchall():
                 name = row[PROJECT]
-                path = row[PATH]
+                permission = row[PERMISSION]
                 project = map.get(name, None)
                 if project is None:
-                    map[name] = Project(name=name, paths=[path])
+                    map[name] = Project(name=name, permissions=[permission])
                 else:
-                    project.paths.append(path)
+                    project.permissions.append(permission)
 
             return list(map.values())

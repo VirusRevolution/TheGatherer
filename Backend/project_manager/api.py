@@ -2,7 +2,7 @@ from fastapi          import APIRouter, Depends, HTTPException, status
 
 from constants.misc import GET, POST
 from database.project_api import ProjectDB
-from model.requests import CreateProjectRequest
+from model.requests import AddPermissionRequest
 from model.user import SessionData
 from session.manager  import SessionManager
 from typing           import Annotated
@@ -15,8 +15,8 @@ class ProjectManager(APIRouter):
         super().__init__()
         self._project_db = project_db
 
-        async def add_project(session: Annotated[SessionData, Depends(session_manager)], new_project: CreateProjectRequest):
-            return self._add_project(session, new_project)
+        async def add_project(session: Annotated[SessionData, Depends(session_manager)], request: AddPermissionRequest):
+            return self._add_project(session, request)
 
         async def list_projects(session: Annotated[SessionData, Depends(session_manager)]):
             return self._list_projects(session)
@@ -24,33 +24,33 @@ class ProjectManager(APIRouter):
         self.add_api_route("",    list_projects, methods=[GET])
         self.add_api_route("/add", add_project,   methods=[POST])
 
-    def _add_project(self, session: SessionData, new_project: CreateProjectRequest):
-        self._check_is_admin(session)
-        self._project_db.add_project_path(new_project.name, new_project.path1)
+    def _add_project(self, session: SessionData, request: AddPermissionRequest):
+        self._check_allowed('add_permission', session)
+        self._project_db.add_project_permission(request.name, request.permission)
         pass
 
-    def _check_allowed(self, path: str, session: SessionData):
+    def _check_allowed(self, permission: str, session: SessionData):
         """
         This method can be used by any api endpoint, to check whether a certain user is allowed to access a specific api endpoint.
         See ProjectManager._list_projects(…) to learn how to use this
-        :param path:
+        :param permission:
         :param session:
         :return:
         """
         if not session.user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"You are not allowed to access {path}")
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"You dont have the permission '{permission}'")
 
         if session.user.is_admin:
            return
 
-        for project in self._project_db.get_project_by_path(path):
+        for project in self._project_db.get_project_by_permission(permission):
             if project.name in session.user.projects:
-                return # user is part of project that belongs to path
+                return # user is part of project that belongs to permission
 
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail=f"You are not allowed to access {path}")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"You dont have the permission '{permission}'")
 
 
 
     def _list_projects(self, session: SessionData):
-        self._check_allowed('/api/project', session)
+        self._check_allowed('list_projects', session)
         return self._project_db.list_projects()
