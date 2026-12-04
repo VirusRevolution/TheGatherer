@@ -31,7 +31,7 @@ if __name__ == "__main__":
     session_manager = SessionManager(database)
     app = FastAPI()
     app.include_router(API(), prefix="/api")
-    app.include_router(BatchApi(session_manager), prefix="/api/batch")
+    app.include_router(BatchApi(session_manager, database), prefix="/api/batch")
     app.include_router(SessionAPI(session_manager), prefix="/api/session")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(UserAPI(session_manager, database), prefix="/api/user")

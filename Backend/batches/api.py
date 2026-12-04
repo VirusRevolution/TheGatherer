@@ -9,7 +9,7 @@ from typing           import Annotated
 class BatchApi(APIRouter):
 
 
-    def __init(self, session_manager: SessionManager, top_levels: TopLevelDB):
+    def __init__(self, session_manager: SessionManager, top_levels: TopLevelDB):
         super().__init__()
         self._top_levels = top_levels
 

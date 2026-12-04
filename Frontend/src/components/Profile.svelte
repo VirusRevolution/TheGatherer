@@ -59,10 +59,10 @@
             Email address
             <input bind:value={draftEmail} type="email" required disabled={saving}/>
         </label>
+        <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
         {#if emailChanged}
             <p>Saving a new email will sign you out.</p>
         {/if}
-        <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
         <p role="status">{message}</p>
     </form>
 </section>
