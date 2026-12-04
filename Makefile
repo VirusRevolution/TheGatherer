@@ -45,8 +45,11 @@ local_storage:
 clean:
 	podman rm -f ${PROJECT}_db ${PROJECT}_web
 
-db_init: local_database
+db_init: db_stop local_database
 	@DB=$$(yq -r .db.database Backend/config.yml); \
 	USER=$$(yq -r .db.user Backend/config.yml); \
 	PASS=$$(yq -r .db.password Backend/config.yml); \
 	echo "create database $${DB}; use $${DB}; grant all privileges on $${DB}.* to '$${USER}'@'%' identified by '$${PASS}'; flush privileges; exit;" | podman exec -ti ${PROJECT}_db mariadb -u root -p${DB_ROOT_PASS}
+
+db_stop:
+	-podman rm -f ${PROJECT}_db

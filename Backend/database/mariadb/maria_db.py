@@ -1,23 +1,18 @@
 from socket import gaierror
 
 import pymysql
-from config.config         import config
-from database.constants    import *
-from database.mariadb.session import SessionPart
-from database.mariadb.user import UserPart
-from fastapi               import HTTPException, status
-from logging               import getLogger
-from model.user            import User, SessionData
-from pymysql               import ProgrammingError, OperationalError
-from pymysql.cursors       import DictCursor
-from session.constants     import SESSION_DURATION
-from uuid                  import uuid4
+from config.config            import config
+from database.constants       import *
+from database.mariadb.session import SessionMixin
+from database.mariadb.user    import UserMixin
+from logging                  import getLogger
+from pymysql                  import ProgrammingError, OperationalError
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(SessionPart, UserPart):
+class MariaDB(SessionMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB

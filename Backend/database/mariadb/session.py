@@ -1,11 +1,15 @@
 from database.constants    import *
-from database.user_db   import UserDB
+from database.user_db      import UserDB
+from fastapi               import HTTPException, status
 from logging               import getLogger
+from model.user            import User, SessionData
+from pymysql.cursors       import DictCursor
 from session.constants     import SESSION_DURATION
+from uuid                  import uuid4
 
 LOG            = getLogger("MariaDB/Session")
 
-class SessionPart(UserDB):
+class SessionMixin(UserDB):
 
     def _create_table_sessions(self):
         with self.connection.cursor() as cursor:
