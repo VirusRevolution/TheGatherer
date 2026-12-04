@@ -1,8 +1,5 @@
+from database.constants import not_implemented
 from model.user import User, SessionData
-
-
-def not_implemented():
-    raise RuntimeError("This method must be overwritten!")
 
 class UserDB:
     """

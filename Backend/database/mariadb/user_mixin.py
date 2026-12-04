@@ -27,10 +27,7 @@ class UserMixin(UserDB):
         is_admin = email in config.admin_users
 
         with self.connection.cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_USERS} WHERE {USER_ID} = %s",
-                (email,)
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_USERS} WHERE {USER_ID} = %s",(email,))
             row = cursor.fetchone()
             if row is None:
                 if is_admin:

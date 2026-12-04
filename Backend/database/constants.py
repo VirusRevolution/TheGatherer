@@ -1,11 +1,12 @@
-TABLE_ALIQUOTS     = "aliquots"
-TABLE_BATCHES      = "batches"
-TABLE_EXPERIMENTS  = "experiments"
+TABLE_ALIQUOTS      = "aliquots"
+TABLE_BATCHES       = "batches"
+TABLE_EXPERIMENTS   = "experiments"
 TABLE_EXPERIMENT_ALIQUOTS = "experiments_aliquots"
-TABLE_INSTITUTIONS = "institutions"
-TABLE_SETTINGS     = "settings"
-TABLE_SESSIONS     = "sessions"
-TABLE_USERS        = "users"
+TABLE_INSTITUTIONS  = "institutions"
+TABLE_PROJECT_PATHS = "project_paths"
+TABLE_SETTINGS      = "settings"
+TABLE_SESSIONS      = "sessions"
+TABLE_USERS         = "users"
 
 ALIQUOT = "aliquot"
 ID          = "id"
@@ -22,6 +23,11 @@ EXPIRATION = "expiration"
 INSTITUTION = "institution"
 
 NAME = "name"
+PATH = "path"
+PROJECT = "project"
 RESPONSIBLE = f"responsible_person VARCHAR(255) NOT NULL REFERENCES {TABLE_USERS}({USER_ID})"
 SESSION_ID = "session_id"
 VIRUS = "virus"
+
+def not_implemented():
+    raise RuntimeError("This method must be overwritten!")

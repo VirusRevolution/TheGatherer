@@ -6,6 +6,7 @@ from logging                 import DEBUG, getLogger
 from fastapi                 import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from frontend.handler        import Frontend
+from project_manager.api     import ProjectManager
 from session.api             import SessionAPI
 from session.manager         import SessionManager
 from utils.logging_extension import add_logging_level, setup_logging
@@ -29,6 +30,7 @@ if __name__ == "__main__":
     app = FastAPI()
     app.include_router(API(), prefix="/api")
     app.include_router(SessionAPI(session_manager), prefix="/api/session")
+    app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(Frontend(), prefix="")
     app.add_middleware(
         CORSMiddleware,
