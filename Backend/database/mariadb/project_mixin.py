@@ -32,6 +32,22 @@ class ProjectMixin(ProjectDB):
                 "path":path
             }
 
+    def get_project_by_path(self, path: str) -> list[Project]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_PROJECT_PATHS} WHERE path = %s"
+            cursor.execute(query,(path, ))
+            map = {}
+            for row in cursor.fetchall():
+                name = row[PROJECT]
+                path = row[PATH]
+                project = map.get(name, None)
+                if project is None:
+                    map[name] = Project(name=name, paths=[path])
+                else:
+                    project.paths.append(path)
+
+            return list(map.values())
+
     def list_projects(self) -> list[Project]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_PROJECT_PATHS}")

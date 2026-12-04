@@ -29,14 +29,25 @@ class ProjectManager(APIRouter):
         self._project_db.add_project_path(new_project.name, new_project.path1)
         pass
 
-    def _check_is_admin(self, session: SessionData):
-        if session.user is None or not session.user.is_admin:
+    def _check_allowed(self, path: str, session: SessionData):
+        if not session.user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="You are not allowed to manage projects"
+                detail=f"You are not allowed to access {path}"
             )
+
+        if session.user.is_admin:
+           return
+
+        projects = self._project_db.get_project_by_path(path)
+        for project in projects:
+            if project.name in session.user.projects:
+                return # user is part of project that belongs to path
+
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail=f"You are not allowed to access {path}")
+
 
 
     def _list_projects(self, session: SessionData):
-        self._check_is_admin(session)
+        self._check_allowed('/api/project', session)
         return self._project_db.list_projects()
