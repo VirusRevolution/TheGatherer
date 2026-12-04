@@ -1,6 +1,7 @@
 <script>
     import { Router, Route } from 'svelte-tiny-router';
     import { user } from './lib/user.svelte';
+    import Batches from './components/Batches.svelte';
     import Hello from './components/Hello.svelte';
     import Login from './components/Login.svelte';
     import Projects from './routes/Projects.svelte';
@@ -31,6 +32,7 @@
 <main>
     <h1>Hello, {user.name}</h1>
     <Route path="/projects"           component={Projects} />
+    <Route                            component={Batches} />
     <Route                            component={Hello} />
 
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>

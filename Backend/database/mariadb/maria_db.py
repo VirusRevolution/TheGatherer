@@ -1,19 +1,20 @@
 from socket import gaierror
 
 import pymysql
-from config.config            import config
-from database.constants       import *
-from database.mariadb.project_mixin import ProjectMixin
-from database.mariadb.session_mixin import SessionMixin
-from database.mariadb.user_mixin    import UserMixin
-from logging                  import getLogger
-from pymysql                  import ProgrammingError, OperationalError
+from config.config                   import config
+from database.constants              import *
+from database.mariadb.project_mixin  import ProjectMixin
+from database.mariadb.session_mixin  import SessionMixin
+from database.mariadb.toplevel_mixin import TopLevelMixin
+from database.mariadb.user_mixin     import UserMixin
+from logging                         import getLogger
+from pymysql                         import ProgrammingError, OperationalError
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(ProjectMixin, SessionMixin, UserMixin):
+class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB

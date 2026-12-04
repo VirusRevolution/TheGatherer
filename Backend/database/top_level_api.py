@@ -1,0 +1,10 @@
+from database.constants import not_implemented
+from fastapi            import APIRouter
+from model.top_levels   import Batch
+
+
+
+class TopLevelDB(APIRouter):
+
+    def list_batches(self) -> list[Batch]:
+        not_implemented()
