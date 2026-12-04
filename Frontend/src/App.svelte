@@ -3,6 +3,7 @@
     import { user } from './lib/user.svelte';
     import Hello from './components/Hello.svelte';
     import Login from './components/Login.svelte';
+    import Projects from './routes/Projects.svelte';
 </script>
 
 <style>
@@ -29,7 +30,9 @@
 {:else}
 <main>
     <h1>Hello, {user.name}</h1>
-    <Hello />
+    <Route path="/projects"           component={Projects} />
+    <Route                            component={Hello} />
+
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
 </main>
 {/if}

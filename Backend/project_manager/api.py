@@ -1,6 +1,8 @@
 from fastapi          import APIRouter, Depends, HTTPException, status
 
+from constants.misc import GET, POST
 from database.project_api import ProjectDB
+from model.requests import CreateProjectRequest
 from model.user import SessionData
 from session.manager  import SessionManager
 from typing           import Annotated
@@ -13,15 +15,28 @@ class ProjectManager(APIRouter):
         super().__init__()
         self._project_db = project_db
 
+        async def add_project(session: Annotated[SessionData, Depends(session_manager)], new_project: CreateProjectRequest):
+            return self._add_project(session, new_project)
+
         async def list_projects(session: Annotated[SessionData, Depends(session_manager)]):
             return self._list_projects(session)
 
-        self.add_api_route("",  list_projects, methods=["GET"])
+        self.add_api_route("",    list_projects, methods=[GET])
+        self.add_api_route("/add", add_project,   methods=[POST])
 
-    def _list_projects(self, session: SessionData):
+    def _add_project(self, session: SessionData, new_project: CreateProjectRequest):
+        self._check_is_admin(session)
+        self._project_db.add_project_path(new_project.name, new_project.path1)
+        pass
+
+    def _check_is_admin(self, session: SessionData):
         if session.user is None or not session.user.is_admin:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="You are not allowed to manage projects"
             )
+
+
+    def _list_projects(self, session: SessionData):
+        self._check_is_admin(session)
         return self._project_db.list_projects()
