@@ -30,17 +30,20 @@ class ProjectManager(APIRouter):
         pass
 
     def _check_allowed(self, path: str, session: SessionData):
+        """
+        This method can be used by any api endpoint, to check whether a certain user is allowed to access a specific api endpoint.
+        See ProjectManager._list_projects(…) to learn how to use this
+        :param path:
+        :param session:
+        :return:
+        """
         if not session.user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"You are not allowed to access {path}"
-            )
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"You are not allowed to access {path}")
 
         if session.user.is_admin:
            return
 
-        projects = self._project_db.get_project_by_path(path)
-        for project in projects:
+        for project in self._project_db.get_project_by_path(path):
             if project.name in session.user.projects:
                 return # user is part of project that belongs to path
 
