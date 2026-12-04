@@ -3,8 +3,8 @@ from socket import gaierror
 import pymysql
 from config.config            import config
 from database.constants       import *
-from database.mariadb.session import SessionMixin
-from database.mariadb.user    import UserMixin
+from database.mariadb.session_mixin import SessionMixin
+from database.mariadb.user_mixin    import UserMixin
 from logging                  import getLogger
 from pymysql                  import ProgrammingError, OperationalError
 

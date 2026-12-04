@@ -1,4 +1,4 @@
-from database.user_db import UserDB
+from database.user_api import UserDB
 from fastapi          import Cookie, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from model.user       import SessionData

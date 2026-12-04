@@ -1,5 +1,5 @@
 from database.constants    import *
-from database.user_db      import UserDB
+from database.user_api      import UserDB
 from fastapi               import HTTPException, status
 from logging               import getLogger
 from model.user            import User, SessionData

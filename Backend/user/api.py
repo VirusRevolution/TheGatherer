@@ -1,6 +1,6 @@
 from fastapi          import APIRouter, Depends, HTTPException, status
 
-from database.user_db import UserDB
+from database.user_api import UserDB
 from session.manager  import SessionManager
 
 class UserAPI(APIRouter):
