@@ -15,3 +15,7 @@ class DeletePermissionRequest(BaseModel):
 
 class SessionRequest(BaseModel):
     email: str
+
+class UserUpdateRequest(BaseModel):
+    email: str
+    name: str
