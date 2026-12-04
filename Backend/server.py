@@ -10,6 +10,7 @@ from frontend.handler          import Frontend
 from project_manager.api       import ProjectManager
 from session.api               import SessionAPI
 from session.manager           import SessionManager
+from user.api                  import UserAPI
 from utils.logging_extension   import add_logging_level, setup_logging
 
 LOG = getLogger("server")
@@ -33,6 +34,7 @@ if __name__ == "__main__":
     app.include_router(BatchApi(session_manager), prefix="/api/batch")
     app.include_router(SessionAPI(session_manager), prefix="/api/session")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
+    app.include_router(UserAPI(session_manager, database), prefix="/api/user")
     app.include_router(Frontend(), prefix="")
     app.add_middleware(
         CORSMiddleware,

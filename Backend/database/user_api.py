@@ -25,6 +25,15 @@ class UserDB:
         """
         not_implemented()
 
+    def update(self, old_id: str, new_id: str, name: str) -> None:
+        """
+        Update the email and name of the user identified by old_id.
+        :param old_id: The current email of the user to be updated.
+        :param new_id: The new email for the user.
+        :param name: The new name for the user.
+        """
+        not_implemented()
+
     def create_otp_for(self, email: str) -> str:
         """
         create a one-time password for the user, assign verfallsdatum
