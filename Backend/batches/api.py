@@ -14,7 +14,6 @@ class BatchApi(APIRouter):
         self._top_levels = top_levels
 
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):
-            self._check_allowed('list_batches', session) # TODO: any user is allowed to view batches
             return self._top_levels.list_batches()
 
 
