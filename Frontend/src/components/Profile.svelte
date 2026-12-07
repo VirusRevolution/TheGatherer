@@ -1,8 +1,6 @@
 <script>
     import { post } from '../lib/api.svelte.js';
-    import { user } from '../lib/user.svelte.js';
-
-    let { onemailchange } = $props();
+    import { logout, user } from '../lib/user.svelte.js';
 
     let draftName  = $state(user.name ?? "");
     let draftEmail = $state(user.email ?? "");
@@ -23,7 +21,7 @@
             const response = await post("user/update", { email, name });
             if (response.status === 204) {
                 if (changingEmail) {
-                    onemailchange(email);
+                    logout();
                 } else {
                     user.name = name;
                     message = "Name saved.";
@@ -62,4 +60,5 @@
         {/if}
         <p role="status">{message}</p>
     </form>
+    <button onclick={ev => logout()}>Logout</button>
 </section>
