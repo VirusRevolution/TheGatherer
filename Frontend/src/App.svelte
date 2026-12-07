@@ -32,9 +32,9 @@
 {:else}
     <NavBar />
 <main>
-    <Route path="/projects"           component={Projects} />
-    <Route path="/batches"            component={Batches} />
-    <Route                            component={Hello} />
+    <Route path="/projects" component={Projects} />
+    <Route path="/batches"  component={Batches} />
+    <Route                  component={Hello} />
 
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
 </main>
