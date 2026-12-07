@@ -35,6 +35,7 @@
 <main>
     <Route path="/projects" component={Projects} />
     <Route path="/batches"  component={Batches} />
+    <Route path="/profile"  component={Profile} />
     <Route                  component={Hello} />
 
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
