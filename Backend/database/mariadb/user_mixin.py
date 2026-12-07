@@ -16,7 +16,7 @@ class UserMixin(UserDB):
                 {USER_ID} VARCHAR(255) PRIMARY KEY,
                 {NAME}    VARCHAR(255),
                 {INSTITUTION}   INT REFERENCES {TABLE_INSTITUTIONS}({ID}) ON UPDATE CASCADE,
-                {CREATION_TIME}
+                {CREATION_TIME_COLUMN}
             )"""
             cursor.execute(sql)
             self.connection.commit()

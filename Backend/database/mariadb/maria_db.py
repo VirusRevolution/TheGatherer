@@ -51,8 +51,8 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
             CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
                 {BATCH_ID},
-                {CREATION_TIME} ,
-                {RESPONSIBLE}
+                {CREATION_TIME_COLUMN} ,
+                {RESPONSIBLE_COLUMN}
             );"""
             cursor.execute(sql)
             self.connection.commit()
@@ -64,8 +64,8 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
             CREATE TABLE IF NOT EXISTS {TABLE_BATCHES} (
                 {ID}            VARCHAR(64) PRIMARY KEY,
                 {VIRUS}          VARCHAR(255) NOT NULL,
-                {CREATION_TIME},
-                {RESPONSIBLE}
+                {CREATION_TIME_COLUMN},
+                {RESPONSIBLE_COLUMN}
             );"""
             cursor.execute(sql)
             self.connection.commit()
@@ -78,7 +78,7 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
                 {ID} VARCHAR(64) PRIMARY KEY,
                 {NAME} VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT,
-                {RESPONSIBLE},
+                {RESPONSIBLE_COLUMN},
                 {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
             cursor.execute(sql)
@@ -104,7 +104,7 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
                 {ID}            INT PRIMARY KEY,
                 {NAME}          VARCHAR(255) NOT NULL,
                 {DEPARTMENT}    VARCHAR(255),
-                {CREATION_TIME}
+                {CREATION_TIME_COLUMN}
             );"""
             cursor.execute(sql)
             self.connection.commit()

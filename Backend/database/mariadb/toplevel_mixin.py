@@ -19,5 +19,9 @@ class TopLevelMixin(TopLevelDB):
         with self.connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES}"
             cursor.execute(query)
+            list = []
             for row in cursor.fetchall():
-                LOG.debug(f"{row}")
+                responsible = self.get_user(row[RESPONSIBLE])
+                batch = Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=responsible)
+                list.append(batch)
+            return list

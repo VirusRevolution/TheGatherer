@@ -6,5 +6,8 @@ from model.top_levels   import Batch
 
 class TopLevelDB(APIRouter):
 
+    def add_batch(self, batch: Batch) -> Batch:
+        not_implemented()
+
     def list_batches(self) -> list[Batch]:
         not_implemented()
