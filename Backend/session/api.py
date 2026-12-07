@@ -26,7 +26,6 @@ class SessionAPI(APIRouter):
 
     def _send_otp(self, req: SessionRequest) -> str:
         email = req.email
-        # TODO: check if user is either in config.admin_users or in the user_db
         try:
             otp = self._session_manager.create_otp_for(email)
         except MissingUserException:
