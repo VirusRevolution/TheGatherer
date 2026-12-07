@@ -10,3 +10,6 @@ class NameFieldMissing(Exception):
     def __init__(self, origin: str):
         super().__init__(f"No …_name field found in {origin}!")
 
+class MissingUserException(Exception):
+    def __init__(self, user_id: str):
+        super().__init__(f"Unknown user: {user_id}")

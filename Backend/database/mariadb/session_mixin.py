@@ -2,6 +2,8 @@ from database.constants    import *
 from database.user_api      import UserDB
 from fastapi               import HTTPException, status
 from logging               import getLogger
+
+from model.errors import MissingUserException
 from model.user            import User, SessionData
 from pymysql.cursors       import DictCursor
 from session.constants     import SESSION_DURATION
@@ -27,7 +29,7 @@ class SessionMixin(UserDB):
     def create_otp_for(self, email: str) -> str:
         user = self.get_user(email)
         if user is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown user")
+            raise MissingUserException(email)
         otp = str(uuid4())
         with self.connection.cursor() as cursor:
             # TODO: currently the {TABLE_SESSIONS} is also used to store one-time passwords. In the future, they should go to a separate table

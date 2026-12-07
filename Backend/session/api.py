@@ -3,6 +3,7 @@ from constants.misc   import POST
 from fastapi          import APIRouter, Depends, HTTPException, status
 from logging          import getLogger
 from message.messages import send_email
+from model.errors import MissingUserException
 from model.requests   import SessionRequest
 from model.user       import SessionData
 from session.manager  import SessionManager
@@ -26,7 +27,12 @@ class SessionAPI(APIRouter):
     def _send_otp(self, req: SessionRequest) -> str:
         email = req.email
         # TODO: check if user is either in config.admin_users or in the user_db
-        otp = self._session_manager.create_otp_for(email)
+        try:
+            otp = self._session_manager.create_otp_for(email)
+        except MissingUserException:
+            # Even for non existing users we return the "Well done, client", so bots cannot probe emails!
+            LOG.warning(f"Unknown user {email} tried to login!")
+            return f"An email with a one-time password has been sent to {email}!"
         try:
             send_email(email,"Your login otp",f"Your login otp is {otp}. Go to {config.web.base_url}?otp={otp} to login.")
             return f"An email with a one-time password has been sent to {email}!"
