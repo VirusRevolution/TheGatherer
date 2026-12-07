@@ -45,26 +45,18 @@ class UserMixin(UserDB):
 
         try:
             with self.connection.cursor() as cursor:
-                cursor.execute(
-                    f"SELECT 1 FROM {TABLE_USERS} WHERE {USER_ID} = %s FOR UPDATE",
-                    (old_id,),
-                )
+                cursor.execute(f"SELECT 1 FROM {TABLE_USERS} WHERE {USER_ID} = %s FOR UPDATE", (old_id,))
                 if cursor.fetchone() is None:
                     raise LookupError("Unknown user")
 
-                cursor.execute(
-                    f"UPDATE {TABLE_USERS} SET {USER_ID} = %s, {NAME} = %s WHERE {USER_ID} = %s",
-                    (new_id, name, old_id),
-                )
+                cursor.execute(f"UPDATE {TABLE_USERS} SET {USER_ID} = %s, {NAME} = %s WHERE {USER_ID} = %s", (new_id, name, old_id))
 
                 if email_changed:
-                    cursor.execute(
-                        f"DELETE FROM {TABLE_SESSIONS} WHERE {USER_ID} = %s",
-                        (old_id,),
-                    )
+                    cursor.execute(f"DELETE FROM {TABLE_SESSIONS} WHERE {USER_ID} = %s", (old_id,))
 
             self.connection.commit()
-        except Exception:
+        except Exception as ex:
+            LOG.warning(f"Failed to update user: ",ex)
             self.connection.rollback()
             raise
 

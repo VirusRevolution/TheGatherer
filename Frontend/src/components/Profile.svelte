@@ -32,11 +32,8 @@
                 message = "Your session ended. Reload the page to sign in again.";
             } else if (response.status === 422) {
                 const error = await response.json().catch(() => null);
-                const missingSession = Array.isArray(error?.detail) &&
-                    error.detail.some(({ loc }) => loc?.[0] === "cookie" && loc[1] === "session_id");
-                message = missingSession
-                    ? "Your session ended. Reload the page to sign in again."
-                    : "Check your name and email and try again.";
+                const missingSession = Array.isArray(error?.detail) && error.detail.some(({ loc }) => loc?.[0] === "cookie" && loc[1] === "session_id");
+                message = missingSession ? "Your session ended. Reload the page to sign in again." : "Check your name and email and try again.";
             } else {
                  message = "Unable to save your profile. Please try again."
             }
