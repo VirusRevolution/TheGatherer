@@ -1,7 +1,7 @@
 <script>
     import { Router, Route } from 'svelte-tiny-router';
     import { user } from './lib/user.svelte';
-    import Batches from './components/Batches.svelte';
+    import Batches from './routes/Batches.svelte';
     import Hello from './components/Hello.svelte';
     import Login from './components/Login.svelte';
     import Projects from './routes/Projects.svelte';
