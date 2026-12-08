@@ -45,57 +45,6 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         self.connection = connection
         self._update_tables()
 
-    def _create_table_aliquots(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
-                {ID} VARCHAR(64) PRIMARY KEY,
-                {BATCH_ID},
-                {CREATION_TIME_COLUMN} ,
-                {RESPONSIBLE_COLUMN}
-            );"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_ALIQUOTS} table created or already exists")
-
-    def _create_table_batches(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_BATCHES} (
-                {ID}            VARCHAR(64) PRIMARY KEY,
-                {VIRUS}          VARCHAR(255) NOT NULL,
-                {CREATION_TIME_COLUMN},
-                {RESPONSIBLE_COLUMN}
-            );"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_BATCHES} table created or already exists")
-
-    def _create_table_experiments(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENTS} (
-                {ID} VARCHAR(64) PRIMARY KEY,
-                {NAME} VARCHAR(255) NOT NULL,
-                {DESCRIPTION} TEXT,
-                {RESPONSIBLE_COLUMN},
-                {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_EXPERIMENTS} table created or already exists")
-
-    def _create_table_experiment_aliquots(self):
-        with self.connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
-                {EXPERIMENT} VARCHAR(64) REFERENCES {TABLE_EXPERIMENTS}({ID}),
-                {ALIQUOT} VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
-                PRIMARY KEY ({EXPERIMENT}, {ALIQUOT})
-            );"""
-            cursor.execute(sql)
-            self.connection.commit()
-        LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
 
     def _create_table_institutions(self):
         with self.connection.cursor() as cursor:
