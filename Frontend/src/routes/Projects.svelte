@@ -36,6 +36,15 @@
     onMount(loadProjects);
 </script>
 
+<style>
+    table{
+        border-collapse: collapse;
+    }
+    .first td{
+        border-top: 1px solid white;
+    }
+</style>
+
 <h1>Projects</h1>
 
 <table>
@@ -49,19 +58,18 @@
     <tbody>
         <tr>
             <td>
-                New project permission:
                 <input type="text" bind:value={request.project} />
             </td>
             <td>
                 <input type="text" bind:value={request.permission} />
             </td>
             <td>
-                <button onclick={addPermission}>save</button>
+                <button onclick={addPermission}>add permission</button>
             </td>
         </tr>
         {#each projects as project}
         {#each project.permissions as permission,idx}
-        <tr>
+        <tr class={idx === 0 ? 'first':''}>
             {#if idx === 0}
             <td rowspan={project.permissions.length}>{project.name}</td>
             {/if}
