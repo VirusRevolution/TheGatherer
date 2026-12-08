@@ -12,14 +12,7 @@
 
     async function createBatch(ev){
         const email = new_batch.responsible_person;
-        const resp = await post('batch', {
-            batch: {
-                id: new_batch.id,
-                virus: new_batch.virus,
-                creation_time: new Date().toISOString(),
-                responsible_person: { email, name: email, projects: [], is_admin: false },
-            },
-        });
+        const resp = await post('batch', { batch : new_batch });
 
         if (resp.ok) {
             batches.push(await resp.json());

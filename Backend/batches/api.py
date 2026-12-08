@@ -16,10 +16,7 @@ class BatchApi(APIRouter):
 
         async def add_new_batch(session: Annotated[SessionData, Depends(session_manager)], request: NewBatchRequest):
             if not session.user.is_admin:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Only administrators can create batches.",
-                )
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
             return self._top_levels.add_batch(request.batch)
 
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):

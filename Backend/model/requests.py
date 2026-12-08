@@ -15,7 +15,7 @@ class DeletePermissionRequest(BaseModel):
     permission: str
 
 class NewBatchRequest(BaseModel):
-    batch: Batch
+    batch : Batch
 
 class SessionRequest(BaseModel):
     email: str

@@ -1,5 +1,5 @@
 from datetime   import datetime
-from model.base import CreationTime
+from model.base import CreationTime, UserId
 from model.user import User
 from pydantic   import BaseModel
 
@@ -9,7 +9,7 @@ class Batch(BaseModel):
     id: str
     virus: str
     creation_time: CreationTime
-    responsible_person: User
+    responsible_person: UserId
 
 class Aliquot(BaseModel):
     id: str
