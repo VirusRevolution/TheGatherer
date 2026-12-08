@@ -1,6 +1,5 @@
-from pydantic import BaseModel
-
-from model.top_levels import Batch
+from model.base import UserId
+from pydantic   import BaseModel
 
 """
 we collect fastapi request types here
@@ -15,7 +14,9 @@ class DeletePermissionRequest(BaseModel):
     permission: str
 
 class NewBatchRequest(BaseModel):
-    batch : Batch
+    id: str
+    virus: str
+    responsible_person: UserId
 
 class SessionRequest(BaseModel):
     email: str

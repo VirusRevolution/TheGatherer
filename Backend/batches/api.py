@@ -1,11 +1,10 @@
-from fastapi          import APIRouter, Depends, HTTPException, status
-
-from constants.misc import GET, POST
+from constants.misc         import GET, POST
 from database.top_level_api import TopLevelDB
-from model.requests import NewBatchRequest
-from model.user import SessionData
-from session.manager  import SessionManager
-from typing           import Annotated
+from fastapi                import APIRouter, Depends, HTTPException, status
+from model.requests         import NewBatchRequest
+from model.user             import SessionData
+from session.manager        import SessionManager
+from typing                 import Annotated
 
 class BatchApi(APIRouter):
 
@@ -17,11 +16,11 @@ class BatchApi(APIRouter):
         async def add_new_batch(session: Annotated[SessionData, Depends(session_manager)], request: NewBatchRequest):
             if not session.user.is_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
-            return self._top_levels.add_batch(request.batch)
+            return self._top_levels.add_batch(request)
 
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_batches()
 
 
-        self.add_api_route("",            list_batches,     methods=[GET])
+        self.add_api_route("", list_batches,  methods=[GET])
         self.add_api_route("", add_new_batch, methods=[POST])

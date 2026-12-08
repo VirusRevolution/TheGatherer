@@ -1,11 +1,12 @@
-from fastapi          import APIRouter, Depends, HTTPException, status
-from constants.misc   import POST
-
+from constants.misc    import POST, GET
 from database.user_api import UserDB
-from model.requests   import UserUpdateRequest
-from model.user       import SessionData
-from session.manager  import SessionManager
-from typing           import Annotated
+from fastapi           import APIRouter, Depends, HTTPException, status
+from model.base        import UserId
+from model.errors      import MissingUserException
+from model.requests    import UserUpdateRequest
+from model.user        import SessionData, User
+from session.manager   import SessionManager
+from typing            import Annotated
 
 class UserAPI(APIRouter):
     def __init__(self, session_manager: SessionManager, user_db: UserDB):
@@ -13,10 +14,20 @@ class UserAPI(APIRouter):
         self._session_manager = session_manager
         self._user_db = user_db
 
-        def update_profile(req: UserUpdateRequest, session: Annotated[SessionData, Depends(self._session_manager)]) -> None:
+        def get_user(id: UserId, session: Annotated[SessionData, Depends(self._session_manager)]) -> User:
+            return self.get_user(id)
+
+        def update_user(req: UserUpdateRequest, session: Annotated[SessionData, Depends(self._session_manager)]) -> None:
             self.update_user(req, session)
 
-        self.add_api_route("/update", endpoint=update_profile, methods=[POST], status_code=status.HTTP_204_NO_CONTENT)
+        self.add_api_route("/update", endpoint=update_user, methods=[POST], status_code=status.HTTP_204_NO_CONTENT)
+        self.add_api_route("/{id}", endpoint=get_user, methods=[GET])
+
+    def get_user(self, id: UserId) -> User | None:
+        user = self._user_db.get_user(id)
+        if user is None:
+            raise MissingUserException(id)
+        return user
 
     def update_user(self, req: UserUpdateRequest, session: SessionData) -> None:
         self._user_db.update(session.user.email, req.email, req.name)

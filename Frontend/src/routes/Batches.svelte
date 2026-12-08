@@ -1,7 +1,9 @@
 <script>
-    import { onMount } from 'svelte';
+    import { onMount }   from 'svelte';
     import { get, post } from '../lib/api.svelte';
-    import { user } from '../lib/user.svelte';
+    import { user }      from '../lib/user.svelte';
+
+    import UserDisplay from '../components/UserDisplay.svelte';
 
     let batches = $state([]);
     let new_batch = $state({
@@ -12,7 +14,7 @@
 
     async function createBatch(ev){
         const email = new_batch.responsible_person;
-        const resp = await post('batch', { batch : new_batch });
+        const resp = await post('batch', new_batch);
 
         if (resp.ok) {
             batches.push(await resp.json());
@@ -63,7 +65,9 @@
         <tr>
             <td>{batch.id}</td>
             <td>{batch.virus}</td>
-            <td>{batch.responsible_person.name} ({batch.responsible_person.email})</td>
+            <td>
+                <UserDisplay id={batch.responsible_person} />
+            </td>
             <td>{batch.creation_time.replace('T', ' ')}</td>
         </tr>
     {/each}

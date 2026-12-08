@@ -16,6 +16,9 @@ class User(BaseModel):
     projects: list[str]
     is_admin: bool
 
+    def id(self) -> UserId:
+        return self.email
+
 class SessionData(BaseModel):
     session_id : str
     expiration : datetime = datetime.now() + SESSION_DURATION

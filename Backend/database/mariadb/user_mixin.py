@@ -1,6 +1,6 @@
 from config.config         import config
 from database.constants    import *
-from database.user_api      import UserDB
+from database.user_api     import UserDB
 from logging               import getLogger
 from model.user            import User, SessionData
 from pymysql.cursors       import DictCursor
@@ -31,6 +31,8 @@ class UserMixin(UserDB):
             row = cursor.fetchone()
             if row is None:
                 if is_admin:
+                    # make sure there is an entry in the user table, as it may be referenced by other tables
+                    cursor.execute(f"INSERT INTO {TABLE_USERS} ({USER_ID}, {NAME}) VALUES (%s, %s) " f"ON DUPLICATE KEY UPDATE {USER_ID} = {USER_ID}", (email, email),)
                     return User(email=email, name=email, projects=[], is_admin=True)
                 return None
 
