@@ -4,6 +4,7 @@
     import { user }      from '../lib/user.svelte';
 
     import UserDisplay from '../components/UserDisplay.svelte';
+    import UserSelector from '../components/UserSelector.svelte';
 
     let batches = $state([]);
     let new_batch = $state({
@@ -54,6 +55,7 @@
             <input type="text" bind:value={new_batch.virus} />
         </td>
         <td>
+            <UserSelector />
             <input type="text" bind:value={new_batch.responsible_person} />
         </td>
         <td>
