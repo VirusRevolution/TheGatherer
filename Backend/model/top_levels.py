@@ -13,12 +13,13 @@ class Batch(BaseModel):
 
 class Aliquot(BaseModel):
     id: str
-    batch: Batch
+    batch_id: str
     creation_time: CreationTime
+    responsible_person: UserId
 
 class Experiment(BaseModel):
     id: str
     name: str
     description: str
-    responsible_person: User
+    responsible_person: UserId
     date: datetime

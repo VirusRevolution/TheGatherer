@@ -13,6 +13,10 @@ class DeletePermissionRequest(BaseModel):
     project: str
     permission: str
 
+class NewAliquotRequest(BaseModel):
+    id: str
+    responsible_person: UserId
+
 class NewBatchRequest(BaseModel):
     id: str
     virus: str

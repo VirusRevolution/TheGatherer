@@ -3,11 +3,13 @@
     import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
+    import Aliquots from '../components/Aliquots.svelte';
     import Autocomplete from '../components/autocomplete/Input.svelte';
     import UserDisplay from '../components/UserDisplay.svelte';
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
     let batches = $state([]);
+    let selected_batch = $state(null);
 
     let new_batch = $state({
         id : "",
@@ -22,9 +24,7 @@
     }
 
     async function createBatch(ev){
-        const email = new_batch.responsible_person;
         const resp = await post('batch', new_batch);
-
         if (resp.ok) batches.push(await resp.json());
         // TODO: error handling
     }
@@ -43,6 +43,9 @@
         } else console.error('No error handler for loadBatches(…)'); // TODO
     }
 
+	function selectBatch(batch){
+	    selected_batch = batch.id;
+	}
     onMount(loadBatches);
 </script>
 
@@ -75,7 +78,7 @@
     </tr>
     {/if}
     {#each batches as batch(batch.id)}
-        <tr>
+        <tr onclick={ev => selectBatch(batch)}>
             <td>{batch.id}</td>
             <td>{batch.virus}</td>
             <td>
@@ -83,6 +86,13 @@
             </td>
             <td>{batch.creation_time.replace('T', ' ')}</td>
         </tr>
+        {#if selected_batch == batch.id}
+        <tr>
+            <td colspan="4">
+                <Aliquots {batch} />
+            </td>
+        </tr>
+        {/if}
     {/each}
     </tbody>
 </table>

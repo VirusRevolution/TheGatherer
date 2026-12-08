@@ -76,6 +76,7 @@ the methods:
 	}
 
     function reset(){
+        if (timer) clearTimeout(timer);
         proposals.options = [];
         proposals.selected = null;
     }

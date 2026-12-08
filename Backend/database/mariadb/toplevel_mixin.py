@@ -3,20 +3,23 @@ from database.top_level_api import TopLevelDB
 from logging                import getLogger
 from model.errors           import MissingUserException
 from model.requests         import NewBatchRequest
-from model.top_levels       import Batch
+from model.top_levels       import Aliquot, Batch
 from model.user             import User, SessionData
 from pymysql.cursors        import DictCursor
 
 LOG            = getLogger("MariaDB/TopLevel")
 
 class TopLevelMixin(TopLevelDB):
+    """
+    implements the methods defined in TopLevelDB
+    """
 
     def _create_table_aliquots(self):
         with self.connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
-                {BATCH_ID},
+                {BATCH_ID_COLUMN},
                 {CREATION_TIME_COLUMN} ,
                 {RESPONSIBLE_COLUMN}
             );"""
@@ -63,28 +66,37 @@ class TopLevelMixin(TopLevelDB):
             self.connection.commit()
         LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
 
+    def add_aliquot(self, batch_id: str, aliquot: NewAliquotRequest) -> Aliquot:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"INSERT INTO {TABLE_ALIQUOTS} ({ID}, {BATCH_ID}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (aliquot.id, batch_id, aliquot.responsible_person))
+            cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s AND {ID} = %s", (batch_id, aliquot.id))
+            creation_time = cursor.fetchone()[CREATION_TIME]
+            return Aliquot(id=aliquot.id, batch_id=batch_id, creation_time=creation_time, responsible_person=aliquot.responsible_person)
+
 
     def add_batch(self, batch: NewBatchRequest) -> Batch:
         responsible_user: User = self.get_user(batch.responsible_person)
         if responsible_user is None:
             raise MissingUserException(batch.responsible_person)
 
-        try:
-            with self.connection.cursor(cursor=DictCursor) as cursor:
-                cursor.execute(f"INSERT INTO {TABLE_BATCHES} ({ID}, {VIRUS}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (batch.id, batch.virus, batch.responsible_person))
-                cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_BATCHES} WHERE {ID} = %s", (batch.id,))
-                creation_time = cursor.fetchone()[CREATION_TIME]
-
-            saved_batch = Batch(id=batch.id, virus=batch.virus, creation_time=creation_time, responsible_person=batch.responsible_person)
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"INSERT INTO {TABLE_BATCHES} ({ID}, {VIRUS}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (batch.id, batch.virus, batch.responsible_person))
             self.connection.commit()
+            cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_BATCHES} WHERE {ID} = %s", (batch.id,))
+            creation_time = cursor.fetchone()[CREATION_TIME]
+            saved_batch = Batch(id=batch.id, virus=batch.virus, creation_time=creation_time, responsible_person=batch.responsible_person)
             return saved_batch
-        except Exception:
-            self.connection.rollback()
-            raise
 
-    """
-    implements the methods defined in TopLevelDB
-    """
+    def list_aliquots(self, batch_id: str) -> list[Aliquot]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s"
+            cursor.execute(query, (batch_id,))
+            list = []
+            for row in cursor.fetchall():
+                aliquot = Aliquot(id=row[ID], batch_id=row[BATCH_ID], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
+                list.append(aliquot)
+            return list
+
     def list_batches(self) -> list[Batch]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES}"
