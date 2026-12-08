@@ -1,21 +1,24 @@
 <script>
     import { get } from '../lib/api.svelte';
-    import AutoComplete from './autocomplete.svelte';
+    import AutoComplete from './Autocomplete.svelte';
 
-    let value;
+	let { commit = defaultCommit, user = $bindable(null) } = $props();
+
+    function defaultCommit(user){
+    }
+
+    function display(user){
+        return `${user.name} (${user.email})`;
+    }
 
     async function getProposals(key){
         const resp = await get('user/find/'+key);
         if (resp.ok){
-            const json = await resp.json();
-            return json.map(user => { return { display: user.name, payload: user }});
+            return await resp.json();
         }
     }
 </script>
 
-<AutoComplete {getProposals} bind:value />
-<pre>
-    <code>
-        {JSON.stringify(value, null, 2)}
-    </code>
-</pre>
+<AutoComplete {commit} {getProposals} {display} bind:value={user} />
+
+<!--<pre style="text-align: left">User:<code>{JSON.stringify(user, null, 2)}</code></pre><!-- -->

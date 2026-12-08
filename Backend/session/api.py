@@ -36,7 +36,7 @@ class SessionAPI(APIRouter):
             send_email(email,"Your login otp",f"Your login otp is {otp}. Go to {config.web.base_url}?otp={otp} to login.")
             return f"An email with a one-time password has been sent to {email}!"
         except Exception as e:
-            detail = f"Failed to send OTP to {email}"
+            detail = f"Failed to send OTP ({otp}) to {email}"
             LOG.warning(detail,e)
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
 
