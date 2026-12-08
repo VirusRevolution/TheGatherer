@@ -17,6 +17,14 @@ class UserDB:
         """
         not_implemented()
 
+    def find_users(self, key: str) -> list[User]:
+        """
+        find users containing the key
+        :param email:
+        :return:
+        """
+        not_implemented()
+
     def get_user(self, email: str) -> User|None:
         """
         get a user out of the database

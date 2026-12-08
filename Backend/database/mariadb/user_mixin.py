@@ -22,6 +22,17 @@ class UserMixin(UserDB):
             self.connection.commit()
         LOG.debug(f"{TABLE_USERS} table created or already exists")
 
+    def find_users(self, key: str) -> list[User]:
+        key = f"%{key}%"
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_USERS} WHERE {USER_ID} LIKE %s OR {NAME} LIKE %s",(key,key,))
+            result = []
+            for row in cursor.fetchall():
+                email = row[USER_ID]
+                result.append(User(email=email, name=row[NAME], projects=[], is_admin=email in config.admin_users))
+            return result
+
+
     def get_user(self, email: str) -> User|None:
         # Look up the user by email in the users table
         is_admin = email in config.admin_users
