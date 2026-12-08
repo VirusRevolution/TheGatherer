@@ -3,6 +3,8 @@ from socket import gaierror
 import pymysql
 from config.config                   import config
 from database.constants              import *
+from database.infection_api import InfectionExperimentDB
+from database.mariadb.infection_mixin import InfectionExperimentMixin
 from database.mariadb.project_mixin  import ProjectMixin
 from database.mariadb.session_mixin  import SessionMixin
 from database.mariadb.toplevel_mixin import TopLevelMixin
@@ -14,7 +16,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(InfectionExperimentMixin, ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -138,6 +140,10 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         self._create_table_project_paths()
         return 5
 
+    def _update5(self) -> int:
+        self._create_infection_tables()
+        return 6
+
     def _update_tables(self):
         """
         create/update tables as required
@@ -154,6 +160,8 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
             db_version = self._update3()
         if db_version == 4:
             db_version = self._update4()
+        if db_version == 5:
+            db_version = self._update5()
         # create/update tables here
 
         self._write_db_version(db_version)

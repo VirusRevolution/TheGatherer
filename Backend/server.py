@@ -7,6 +7,7 @@ from logging                   import DEBUG, getLogger
 from fastapi                   import FastAPI
 from fastapi.middleware.cors   import CORSMiddleware
 from frontend.handler          import Frontend
+from infection_experiments.api import InfectionExperimentAPI
 from project_manager.api       import ProjectManager
 from session.api               import SessionAPI
 from session.manager           import SessionManager
@@ -30,12 +31,13 @@ if __name__ == "__main__":
     database = MariaDB()
     session_manager = SessionManager(database)
     app = FastAPI()
-    app.include_router(API(), prefix="/api")
-    app.include_router(BatchApi(session_manager, database), prefix="/api/batch")
-    app.include_router(SessionAPI(session_manager), prefix="/api/session")
+    app.include_router(API(),                                     prefix="/api")
+    app.include_router(BatchApi(session_manager, database),       prefix="/api/batch")
+    app.include_router(InfectionExperimentAPI(database),          prefix="/api/infection")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
-    app.include_router(UserAPI(session_manager, database), prefix="/api/user")
-    app.include_router(Frontend(), prefix="")
+    app.include_router(SessionAPI(session_manager),               prefix="/api/session")
+    app.include_router(UserAPI(session_manager, database),        prefix="/api/user")
+    app.include_router(Frontend(),                                prefix="")
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=".*",
