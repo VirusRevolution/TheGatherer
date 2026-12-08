@@ -3,7 +3,7 @@
     import { get, post } from '../lib/api.svelte';
     import { user } from '../lib/user.svelte';
 
-    let batches = $state({});
+    let batches = $state([]);
     let new_batch = $state({
         id : "",
         virus : "",
@@ -11,12 +11,18 @@
     })
 
     async function createBatch(ev){
-        let resp = await post('batch', new_batch);
+        const email = new_batch.responsible_person;
+        const resp = await post('batch', {
+            batch: {
+                id: new_batch.id,
+                virus: new_batch.virus,
+                creation_time: new Date().toISOString(),
+                responsible_person: { email, name: email, projects: [], is_admin: false },
+            },
+        });
 
         if (resp.ok) {
-            // TODO: post to /api/batch should return the new batch object including creation time
-            // new_batch = await resp.json();
-            batches.push(new_batch);
+            batches.push(await resp.json());
         } // TODO: error handling
     }
 
