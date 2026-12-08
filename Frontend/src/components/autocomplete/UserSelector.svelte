@@ -1,6 +1,6 @@
 <script>
-    import { get } from '../lib/api.svelte';
-    import AutoComplete from './Autocomplete.svelte';
+    import { get } from '../../lib/api.svelte';
+    import AutoComplete from './Input.svelte';
 
 	let { commit = defaultCommit, user = $bindable(null) } = $props();
 

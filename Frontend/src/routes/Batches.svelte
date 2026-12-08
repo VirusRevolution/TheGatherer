@@ -3,11 +3,12 @@
     import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
+    import Autocomplete from '../components/autocomplete/Input.svelte';
     import UserDisplay from '../components/UserDisplay.svelte';
-    import UserSelector from '../components/UserSelector.svelte';
+    import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
     let batches = $state([]);
-    let responsible = $state(null);
+
     let new_batch = $state({
         id : "",
         virus : "",
@@ -24,18 +25,22 @@
         const email = new_batch.responsible_person;
         const resp = await post('batch', new_batch);
 
-        if (resp.ok) {
-            batches.push(await resp.json());
-        } // TODO: error handling
+        if (resp.ok) batches.push(await resp.json());
+        // TODO: error handling
+    }
+
+    async function getVirs(key){
+        console.log(key);
+        const resp = await get(`batch/virus/${key}`);
+        if (resp.ok) return await resp.json();
+        return [];
     }
 
     async function loadBatches(){
         const resp = await get('batch');
         if (resp.ok){
             batches = await resp.json();
-        } else {
-            console.error('No error handler for loadBatches(…)'); // TODO
-        }
+        } else console.error('No error handler for loadBatches(…)'); // TODO
     }
 
     onMount(loadBatches);
@@ -59,10 +64,10 @@
             <input type="text" bind:value={new_batch.id} />
         </td>
         <td>
-            <input type="text" bind:value={new_batch.virus} />
+            <Autocomplete bind:value={new_batch.virus} editable={true} getProposals={getVirs} />
         </td>
         <td>
-            <UserSelector {commit} bind:user={responsible} />
+            <UserSelector {commit} />
         </td>
         <td>
             <button onclick={createBatch} {disabled}>create new batch</button>
@@ -83,6 +88,3 @@
 </table>
 
 <!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->
-
-
-<!--<pre style="text-align: left">Responsible:<code>{JSON.stringify(responsible, null, 2)}</code></pre><!-- -->

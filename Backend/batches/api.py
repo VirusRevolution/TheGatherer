@@ -21,6 +21,10 @@ class BatchApi(APIRouter):
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_batches()
 
+        async def search_virus(key: str, session: Annotated[SessionData, Depends(session_manager)]):
+            return self._top_levels.search_virus(key)
+
 
         self.add_api_route("", list_batches,  methods=[GET])
         self.add_api_route("", add_new_batch, methods=[POST])
+        self.add_api_route("/virus/{key}", search_virus, methods=[GET])

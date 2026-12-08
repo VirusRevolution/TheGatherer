@@ -28,7 +28,7 @@ the methods:
 	}
 
 	function defaultDisplay(option){
-		return option.text;
+		return option.text ? option.text : option;
 	}
 
 	function defaultProposals(key){
@@ -51,9 +51,11 @@ the methods:
 
     async function loadProposals(){
         reset();
-        var term = input_value.split(' ').pop();
-        if (term.length <3) return;
-        proposals.options = await getProposals(term);
+        if (!input_value || input_value.length <3) return;
+        const json = await getProposals(input_value);
+        console.log(json);
+        proposals.options = json;
+
     }
 
     function onEnter(){ // set the selected option as current value of the Input
@@ -70,6 +72,7 @@ the methods:
 	}
 
 	function onfocusout(ev){
+		reset();
 	}
 
     function reset(){
@@ -92,6 +95,7 @@ the methods:
         if (ev.key == 'ArrowDown') return select(+1);
         if (ev.key == 'ArrowUp') return select(-1);
 		if (ev.key == 'Escape') return reset();
+		if (editable) value = input_value;
 		timer = setTimeout(loadProposals,400);
 	}
 </script>

@@ -12,3 +12,6 @@ class TopLevelDB(APIRouter):
 
     def list_batches(self) -> list[Batch]:
         not_implemented()
+
+    def search_virus(self, key: str) -> list[str]:
+        not_implemented()

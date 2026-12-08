@@ -94,3 +94,14 @@ class TopLevelMixin(TopLevelDB):
                 batch = Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
                 list.append(batch)
             return list
+
+
+    def search_virus(self, key: str) -> list[str]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            key = f"%{key}%"
+            query = f"SELECT DISTINCT {VIRUS} FROM {TABLE_BATCHES} WHERE {VIRUS} LIKE %s"
+            cursor.execute(query, (key,))
+            list = []
+            for row in cursor.fetchall():
+                list.append(row[VIRUS])
+            return list
