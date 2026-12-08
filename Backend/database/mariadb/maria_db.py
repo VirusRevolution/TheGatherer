@@ -3,21 +3,23 @@ from concurrent.futures import thread
 from socket import gaierror
 
 import pymysql
-from config.config                   import config
-from database.constants              import *
-from database.mariadb.project_mixin  import ProjectMixin
+from config.config                     import config
+from database.constants                import *
+from database.infection_api            import InfectionExperimentDB
+from database.mariadb.infection_mixin  import InfectionExperimentMixin
+from database.mariadb.project_mixin    import ProjectMixin
 from database.mariadb.sequencing_mixin import SequencingMixin
-from database.mariadb.session_mixin  import SessionMixin
-from database.mariadb.toplevel_mixin import TopLevelMixin
-from database.mariadb.user_mixin     import UserMixin
-from logging                         import getLogger
-from pymysql                         import ProgrammingError, OperationalError
+from database.mariadb.session_mixin    import SessionMixin
+from database.mariadb.toplevel_mixin   import TopLevelMixin
+from database.mariadb.user_mixin       import UserMixin
+from logging                           import getLogger
+from pymysql                           import ProgrammingError, OperationalError
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(InfectionExperimentMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -152,6 +154,10 @@ class MariaDB(ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMi
         self._create_sequencing_tables()
         return 6
 
+    def _update6(self) -> int:
+        self._create_infection_tables()
+        return 7
+
     def _update_tables(self):
         """
         create/update tables as required
@@ -170,6 +176,9 @@ class MariaDB(ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMi
             db_version = self._update4()
         if db_version == 5:
             db_version = self._update5()
+        if db_version == 6:
+            db_version = self._update6()
+        # create/update tables here
 
         self._write_db_version(db_version)
 
