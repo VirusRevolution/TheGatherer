@@ -1,54 +1,55 @@
 <script>
     import { onMount } from 'svelte';
     import { get, post } from '../lib/api.svelte';
+    import Overlay from '../components/Overlay.svelte';
+    import UserForm from '../components/UserForm.svelte';
 
     let users = $state([]);
-    let new_user = $state({
-        id : "",
-        name  : ""
-    });
+    let show_user_form = $state(false);
 
-    async function addUser(){
-        const resp = await post('user', new_user);
-        if (resp.ok) users.push(await resp.json());
-    }
-
+	function hideUserForm(ev){
+		show_user_form = false;
+	}
     async function load(){
         const resp = await get('user');
         if (resp.ok) users = await resp.json();
     }
 
+    function onSave(user){
+        console.log('added',{user});
+        users.push(user);
+        show_user_form = false;
+    }
+
+	function showUserForm(ev){
+		show_user_form = true;
+	}
+
     onMount(load);
 </script>
 
 <h1>People</h1>
-
+{#if show_user_form}
+<Overlay on_close={hideUserForm}>
+    User Form
+    <UserForm {onSave} />
+</Overlay>
+{/if}
+<button onclick={showUserForm}>Add User</button>
 <table>
     <thead>
         <tr>
-            <th>ID (email)</th>
             <th>Name</th>
+            <th>ID (email)</th>
             <th>Projects</th>
             <th>Admin</th>
         </tr>
     </thead>
     <tbody>
-        <tr>
-            <td>
-                <input type="email" bind:value={new_user.id} placeholder="Email address"/>
-            </td>
-            <td>
-                <input type="email" bind:value={new_user.name} placeholder="Name" />
-            </td>
-            <td>t.b.d.</td>
-            <td>
-                <button onclick={addUser}>Create new user</button>
-            </td>
-        </tr>
         {#each users as user,i}
         <tr>
-            <td>{user.email}</td>
             <td>{user.name}</td>
+            <td>{user.id}</td>
             <td>[]</td>
             <td>{user.is_admin?'✓':'⨯'}</td>
         </tr>
