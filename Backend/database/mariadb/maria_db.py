@@ -4,6 +4,7 @@ import pymysql
 from config.config                   import config
 from database.constants              import *
 from database.mariadb.project_mixin  import ProjectMixin
+from database.mariadb.sequencing_mixin import SequencingMixin
 from database.mariadb.session_mixin  import SessionMixin
 from database.mariadb.toplevel_mixin import TopLevelMixin
 from database.mariadb.user_mixin     import UserMixin
@@ -14,7 +15,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -189,6 +190,14 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         self._create_table_project_paths()
         return 5
 
+    def _update5(self) -> int:
+        """
+        create the tables for sequencing experiments
+        :return: new value for db_version
+        """
+        self._create_sequencing_tables()
+        return 6
+
     def _update_tables(self):
         """
         create/update tables as required
@@ -205,7 +214,8 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
             db_version = self._update3()
         if db_version == 4:
             db_version = self._update4()
-        # create/update tables here
+        if db_version == 5:
+            db_version = self._update5()
 
         self._write_db_version(db_version)
 
