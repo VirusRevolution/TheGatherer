@@ -13,6 +13,9 @@ class TopLevelDB(APIRouter):
     def add_batch(self, batch: NewBatchRequest) -> Batch:
         not_implemented()
 
+    def get_batch(self, batch_id: str) -> Batch | None:
+        not_implemented()
+
     def list_aliquots(self, batch_id: str) -> list[Aliquot]:
         not_implemented()
 

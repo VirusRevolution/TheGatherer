@@ -24,6 +24,9 @@ class BatchApi(APIRouter):
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
             return self._top_levels.add_batch(request)
 
+        async def get_batch(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]):
+            return self._top_levels.get_batch(batch_id)
+
         async def list_aliquots(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_aliquots(batch_id)
 
@@ -36,6 +39,7 @@ class BatchApi(APIRouter):
 
         self.add_api_route("", list_batches,  methods=[GET])
         self.add_api_route("", add_new_batch, methods=[POST])
+        self.add_api_route("/{batch_id}", get_batch, methods=[GET])
         self.add_api_route("/virus/{key}", search_virus, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", list_aliquots, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", add_new_aliquot, methods=[POST])

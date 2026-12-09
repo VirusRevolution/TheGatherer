@@ -13,7 +13,6 @@
 
     let batches = $state([]);
     let show_batch_form = $state(false);
-
     let selected_batch = $state(null);
 
     let new_batch = $state({

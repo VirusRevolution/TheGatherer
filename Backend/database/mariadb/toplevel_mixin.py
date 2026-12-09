@@ -87,6 +87,13 @@ class TopLevelMixin(TopLevelDB):
             saved_batch = Batch(id=batch.id, virus=batch.virus, creation_time=creation_time, responsible_person=batch.responsible_person)
             return saved_batch
 
+    def get_batch(self, batch_id: str) -> Batch | None:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_BATCHES} WHERE {ID} = %s"
+            cursor.execute(query, (batch_id,))
+            return self._row_to_batch(cursor.fetchone())
+
+
     def list_aliquots(self, batch_id: str) -> list[Aliquot]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s"
@@ -103,8 +110,7 @@ class TopLevelMixin(TopLevelDB):
             cursor.execute(query)
             list = []
             for row in cursor.fetchall():
-                batch = Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
-                list.append(batch)
+                list.append(self._row_to_batch(row))
             return list
 
 
@@ -117,3 +123,6 @@ class TopLevelMixin(TopLevelDB):
             for row in cursor.fetchall():
                 list.append(row[VIRUS])
             return list
+
+    def _row_to_batch(self, row) -> User:
+        return Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
