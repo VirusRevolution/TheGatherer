@@ -6,6 +6,7 @@ FRONT_PORT=$$(yq -r .ports.frontend config.yml)
 BACK_PORT=$$(yq -r .ports.backend config.yml)
 
 default: development_environment
+restart: clean db_init local_frontend
 
 ################################################################
 

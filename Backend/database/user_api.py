@@ -33,6 +33,9 @@ class UserDB:
         """
         not_implemented()
 
+    def list_users(self) -> list[User]:
+        not_implemented()
+
     def update(self, old_id: str, new_id: str, name: str) -> None:
         """
         Update the email and name of the user identified by old_id.

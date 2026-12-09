@@ -28,8 +28,7 @@ class UserMixin(UserDB):
             cursor.execute(f"SELECT * FROM {TABLE_USERS} WHERE {USER_ID} LIKE %s OR {NAME} LIKE %s",(key,key,))
             result = []
             for row in cursor.fetchall():
-                email = row[USER_ID]
-                result.append(User(email=email, name=row[NAME], projects=[], is_admin=email in config.admin_users))
+               result.append(self._row_to_user(row))
             return result
 
 
@@ -50,6 +49,18 @@ class UserMixin(UserDB):
             name = row[NAME]
 
             return User(email=email, name=name, projects=[], is_admin=is_admin)
+
+    def list_users(self) -> list[User]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_USERS}")
+            result = []
+            for row in cursor.fetchall():
+                result.append(self._row_to_user(row))
+            return result
+
+    def _row_to_user(self, row) -> User:
+        email = row[USER_ID]
+        return User(email=email, name=row[NAME], projects=[], is_admin=email in config.admin_users)
 
     def update(self, old_id: str, new_id: str, name: str) -> None:
         email_changed = old_id != new_id

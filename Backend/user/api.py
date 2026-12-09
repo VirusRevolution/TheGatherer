@@ -20,12 +20,16 @@ class UserAPI(APIRouter):
         def get_user(id: UserId, session: Annotated[SessionData, Depends(self._session_manager)]) -> User:
             return self.get_user(id)
 
+        def list_users(session: Annotated[SessionData, Depends(self._session_manager)]) -> list[User]:
+            return self.list_users()
+
         def update_user(req: UserUpdateRequest, session: Annotated[SessionData, Depends(self._session_manager)]) -> None:
             self.update_user(req, session)
 
         self.add_api_route("/find/{key}", endpoint=find_users, methods=[GET])
         self.add_api_route("/update", endpoint=update_user, methods=[POST], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{id}", endpoint=get_user, methods=[GET])
+        self.add_api_route("", endpoint=list_users, methods=[GET])
 
     def find_users(self, key: str) -> list[User]:
         return self._user_db.find_users(key)
@@ -35,6 +39,9 @@ class UserAPI(APIRouter):
         if user is None:
             raise MissingUserException(id)
         return user
+
+    def list_users(self):
+        return self._user_db.list_users()
 
     def update_user(self, req: UserUpdateRequest, session: SessionData) -> None:
         self._user_db.update(session.user.email, req.email, req.name)

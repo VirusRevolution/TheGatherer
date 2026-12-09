@@ -6,6 +6,7 @@
     import Hello    from './components/Hello.svelte';
     import Login    from './components/Login.svelte';
     import NavBar   from './components/NavBar.svelte';
+    import People   from './routes/People.svelte';
     import Profile  from './routes/Profile.svelte';
     import Projects from './routes/Projects.svelte';
 </script>
@@ -16,9 +17,10 @@
 {:else}
     <NavBar />
 <main>
-    <Route path="/projects" component={Projects} />
     <Route path="/batches"  component={Batches} />
+    <Route path="/people"   component={People} />
     <Route path="/profile"  component={Profile} />
+    <Route path="/projects" component={Projects} />
     <Route                  component={Hello} />
 
     <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>

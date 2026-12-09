@@ -34,9 +34,10 @@
 
 <header>
     <nav>
-        <a href="/batches" {onclick}>Batches</a>
+        <a href="/batches"  {onclick}>Batches</a>
         <a href="/projects" {onclick}>Projects</a>
-        <a href="/profile" {onclick}>Profile</a>
+        <a href="/people"   {onclick}>People</a>
+        <a href="/profile"  {onclick}>Profile</a>
     </nav>
     <button onclick={logout}>Logout {user.name}</button>
 </header>
