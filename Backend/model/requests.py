@@ -27,8 +27,8 @@ class NewBatchRequest(BaseModel):
     responsible_person: UserId
 
 class SessionRequest(BaseModel):
-    email: str
+    email: UserId
 
 class UserUpdateRequest(BaseModel):
-    email: str
+    id: UserId
     name: str

@@ -5,19 +5,12 @@ from model.base import UserId
 SESSION_DURATION = timedelta(minutes=30) # todo: make configurable
 
 
-class OneTimePassword(BaseModel):
-    token: str
-    expires: datetime
-    email : UserId
 
 class User(BaseModel):
-    email: UserId
+    id: UserId
     name: str
     projects: list[str]
     is_admin: bool
-
-    def id(self) -> UserId:
-        return self.email
 
 class SessionData(BaseModel):
     session_id : str

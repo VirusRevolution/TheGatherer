@@ -1,6 +1,7 @@
 from database.constants import not_implemented
+from model.base         import UserId
 from model.requests     import AddUserRequest
-from model.user        import User, SessionData
+from model.user         import User, SessionData
 
 class UserDB:
     """
@@ -10,7 +11,7 @@ class UserDB:
 	The actual implementations are in the DB-specific implementations, e.g. mariadb.py
 	"""
 
-    def create_user(self, user: AddUserRequest):
+    def create_user(self, user: AddUserRequest) -> User:
         """
         create a new user in the database
         :param user:
@@ -26,10 +27,10 @@ class UserDB:
         """
         not_implemented()
 
-    def get_user(self, email: str) -> User|None:
+    def get_user(self, id: UserId) -> User|None:
         """
         get a user out of the database
-        :param email:
+        :param id:
         :return:
         """
         not_implemented()
@@ -37,7 +38,7 @@ class UserDB:
     def list_users(self) -> list[User]:
         not_implemented()
 
-    def update(self, old_id: str, new_id: str, name: str) -> None:
+    def update(self, old_id: UserId, new_id: UserId, name: str) -> User:
         """
         Update the email and name of the user identified by old_id.
         :param old_id: The current email of the user to be updated.
@@ -46,10 +47,10 @@ class UserDB:
         """
         not_implemented()
 
-    def create_otp_for(self, email: str) -> str:
+    def create_otp_for(self, user: UserId) -> str:
         """
         create a one-time password for the user, assign verfallsdatum
-        :param email:
+        :param user:
         :return:
         """
         not_implemented()

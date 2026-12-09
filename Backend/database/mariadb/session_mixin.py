@@ -1,9 +1,9 @@
 from database.constants    import *
-from database.user_api      import UserDB
+from database.user_api     import UserDB
 from fastapi               import HTTPException, status
 from logging               import getLogger
 
-from model.errors import MissingUserException
+from model.errors          import MissingUserException
 from model.user            import User, SessionData
 from pymysql.cursors       import DictCursor
 from session.constants     import SESSION_DURATION
@@ -26,21 +26,21 @@ class SessionMixin(UserDB):
         LOG.debug(f"{TABLE_SESSIONS} table created or already exists")
 
 
-    def create_otp_for(self, email: str) -> str:
-        user = self.get_user(email)
+    def create_otp_for(self, user_id: UserId) -> str:
+        user = self.get_user(user_id)
         if user is None:
-            raise MissingUserException(email)
+            raise MissingUserException(user_id)
         otp = str(uuid4())
         with self.connection.cursor() as cursor:
             # TODO: currently the {TABLE_SESSIONS} is also used to store one-time passwords. In the future, they should go to a separate table
-            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (email, otp))
+            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (user_id, otp))
             self.connection.commit()
         return str(otp)
 
     def create_session_for(self, user: User) -> SessionData:
         session_id = str(uuid4())
         with self.connection.cursor() as cursor:
-            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (user.email, session_id))
+            cursor.execute(f"INSERT INTO {TABLE_SESSIONS} ({USER_ID}, {SESSION_ID}) VALUES (%s, %s)", (user.id, session_id))
             self.connection.commit()
 
         return SessionData(session_id=session_id, user=user)
