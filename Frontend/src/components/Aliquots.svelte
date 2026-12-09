@@ -13,7 +13,7 @@
 	});
 
     function commit(user){
-        new_aliquot.responsible_person = user.email;
+        new_aliquot.responsible_person = user.id;
     }
 
 	async function createAliquot(ev){
@@ -40,7 +40,7 @@
 	}
 </style>
 
-<h2>Aliquots of {batch.id}</h2>
+<h2>Aliquots</h2>
 <table>
 	<thead>
 		<tr>

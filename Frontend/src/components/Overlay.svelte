@@ -19,7 +19,7 @@
         bottom: 0;
         right: 0;
         left: 0;
-        background: rgba(0,0,0,0.7);
+        background: rgba(0,0,0,0.8);
         backdrop-filter: blur(3px)
     }
     .overlay{
@@ -29,9 +29,9 @@
 	    transform: translateX(-50%) translateY(-50%);
     }
     button{
-        position: sticky;
-        bottom: 0;
-        float: right;
+        position: fixed;
+        top: 0;
+        right: 0;
         margin-top: 10px;
     }
 </style>
@@ -39,9 +39,9 @@
 <div class="shadow" {onclick}>
     <div class="overlay" onclick={ignore}>
         <slot></slot>
-        <button {onclick}>
-            <span class="symbol"></span>
-            Close
-        </button>
     </div>
+    <button {onclick}>
+        <span class="symbol"></span>
+        Close
+    </button>
 </div>

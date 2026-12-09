@@ -6,6 +6,7 @@
     import Aliquots     from '../components/Aliquots.svelte';
     import Autocomplete from '../components/autocomplete/Input.svelte';
     import BatchForm    from '../components/BatchForm.svelte';
+    import BatchDisplay from '../components/BatchDisplay.svelte';
     import Overlay      from '../components/Overlay.svelte';
     import UserDisplay  from '../components/UserDisplay.svelte';
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
@@ -51,6 +52,10 @@
         } else console.error('No error handler for loadBatches(…)'); // TODO
     }
 
+    function on_close(ev){
+        selected_batch = null;
+    }
+
     function onSave(batch){
         console.log('added',{batch});
         batches.push(batch);
@@ -58,7 +63,7 @@
     }
 
 	function selectBatch(batch){
-	    selected_batch = batch.id;
+	    selected_batch = batch;
 	}
 
     function showBatchForm(ev){
@@ -97,15 +102,14 @@
             </td>
             <td>{batch.creation_time.replace('T', ' ')}</td>
         </tr>
-        {#if selected_batch == batch.id}
-        <tr>
-            <td colspan="4">
-                <Aliquots {batch} />
-            </td>
-        </tr>
-        {/if}
     {/each}
     </tbody>
 </table>
+
+{#if selected_batch}
+<Overlay {on_close} >
+    <BatchDisplay batch={selected_batch} />
+</Overlay>
+{/if}
 
 <!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->
