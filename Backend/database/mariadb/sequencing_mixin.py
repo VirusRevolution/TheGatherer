@@ -1,6 +1,7 @@
 from database.constants import *
 from database.sequencing import SequencingDB
 from logging import getLogger
+from model.base import UserId
 from model.sequencing import (
     GeneralInformation,
     SampleFile,
@@ -120,10 +121,19 @@ class SequencingMixin(SequencingDB):
         with self.connection.cursor(cursor=DictCursor) as cursor:
             return self._load_sequencing_experiment(cursor, experiment_id)
 
-    def list_sequencing_experiments(self) -> list[SequencingExperiment]:
+    def list_sequencing_experiments(
+        self, responsible_person: UserId | None = None
+    ) -> list[SequencingExperiment]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT {ID} FROM {TABLE_SEQUENCING_EXPERIMENTS}"
+            params = ()
+            if responsible_person is not None:
+                query += " WHERE responsible_person = %s"
+                params = (responsible_person,)
+            query += f" ORDER BY {ID}"
             cursor.execute(
-                f"SELECT {ID} FROM {TABLE_SEQUENCING_EXPERIMENTS} ORDER BY {ID}"
+                query,
+                params,
             )
             experiment_ids = [row[ID] for row in cursor.fetchall()]
             experiments = []
@@ -136,14 +146,25 @@ class SequencingMixin(SequencingDB):
                 experiments.append(experiment)
             return experiments
 
-    def update_sequencing_experiment(self, experiment: SequencingExperiment) -> None:
+    def update_sequencing_experiment(
+        self,
+        experiment: SequencingExperiment,
+        responsible_person: UserId | None = None,
+    ) -> None:
         general = experiment.general
         try:
             with self.connection.cursor() as cursor:
-                cursor.execute(
+                query = (
                     f"SELECT 1 FROM {TABLE_SEQUENCING_EXPERIMENTS} "
-                    f"WHERE {ID} = %s FOR UPDATE",
-                    (general.id,),
+                    f"WHERE {ID} = %s"
+                )
+                params = (general.id,)
+                if responsible_person is not None:
+                    query += " AND responsible_person = %s"
+                    params += (responsible_person,)
+                cursor.execute(
+                    query + " FOR UPDATE",
+                    params,
                 )
                 if cursor.fetchone() is None:
                     raise LookupError(
@@ -172,13 +193,17 @@ class SequencingMixin(SequencingDB):
             self.connection.rollback()
             raise
 
-    def delete_sequencing_experiment(self, experiment_id: str) -> None:
+    def delete_sequencing_experiment(
+        self, experiment_id: str, responsible_person: UserId | None = None
+    ) -> None:
         try:
             with self.connection.cursor() as cursor:
-                cursor.execute(
-                    f"DELETE FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s",
-                    (experiment_id,),
-                )
+                query = f"DELETE FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s"
+                params = (experiment_id,)
+                if responsible_person is not None:
+                    query += " AND responsible_person = %s"
+                    params += (responsible_person,)
+                cursor.execute(query, params)
                 if cursor.rowcount == 0:
                     raise LookupError(
                         f"Sequencing experiment {experiment_id!r} does not exist"

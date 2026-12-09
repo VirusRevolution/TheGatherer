@@ -32,6 +32,7 @@ package "Backend application" {
   component "Backend/session/api.py" as BE_SessionApi
   component "Backend/session/manager.py" as BE_SessionManager
   component "Backend/project_manager/api.py" as BE_ProjectApi
+  component "Backend/sequencing/api.py" as BE_SequencingApi
   component "Backend/user/api.py" as BE_UserApi
   component "Backend/batches/api.py" as BE_BatchApi
   component "Backend/frontend/handler.py" as BE_Frontend
@@ -103,6 +104,7 @@ BE_Server --> BE_HelloApi : mounts at /api
 BE_Server --> BE_BatchApi : mounts at /api/batch
 BE_Server --> BE_SessionApi : mounts at /api/session
 BE_Server --> BE_ProjectApi : mounts at /api/project
+BE_Server --> BE_SequencingApi : mounts at /api/sequencing
 BE_Server --> BE_UserApi : mounts at /api/user
 BE_Server --> BE_Frontend : mounts static-file handler at /
 BE_Server --> Logging : configures logging
@@ -111,6 +113,8 @@ BE_BatchApi --> DB_TopLevel : receives database interface
 BE_BatchApi --> BE_SessionManager : session dependency
 BE_ProjectApi --> DB_Project : receives database interface
 BE_ProjectApi --> BE_SessionManager : session dependency
+BE_SequencingApi --> DB_Sequencing : receives database interface
+BE_SequencingApi --> BE_SessionManager : session dependency
 BE_UserApi --> DB_User : receives database interface
 BE_UserApi --> BE_SessionManager : session dependency
 BE_SessionApi --> BE_SessionManager : login/session operations
@@ -118,10 +122,13 @@ BE_SessionManager --> DB_User : session and user operations
 BE_SessionApi --> Messages : sends one-time-password email
 BE_SessionApi --> Model_Requests : SessionRequest
 BE_ProjectApi --> Model_Requests : permission request models
+BE_SequencingApi --> Model_Sequencing : request/response model
+BE_SequencingApi --> Model_User : SessionData
 BE_UserApi --> Model_Requests : UserUpdateRequest
 BE_HelloApi --> Backend_Constants : GET
 BE_SessionApi --> Backend_Constants : POST
 BE_ProjectApi --> Backend_Constants : GET, POST, DELETE
+BE_SequencingApi --> Backend_Constants : GET, POST, PUT, DELETE
 BE_UserApi --> Backend_Constants : POST
 BE_BatchApi --> Backend_Constants : GET
 BE_Frontend --> Backend_Constants : GET
@@ -146,10 +153,12 @@ SessionMixin --> DB_Constants
 SessionMixin --> Session_Constants : session duration
 SessionMixin --> Model_Errors : MissingUserException
 SequencingMixin --> DB_Constants : sequencing table names
+SequencingMixin --> Model_Base : UserId
 SequencingMixin --> Model_Sequencing : persistence mapping
 SequencingMixin --> Model_TopLevels : loads Aliquot and Batch
 SequencingMixin --> DB_User : resolves batch responsible user
 DB_Sequencing --> Model_Sequencing : interface types
+DB_Sequencing --> Model_Base : UserId
 DB_Project --> Model_Projects
 DB_User --> Model_User
 DB_TopLevel --> Model_TopLevels
@@ -167,8 +176,9 @@ Logging --> Config : logging configuration
 note right of SequencingMixin
   MariaDB._update5() creates the sequencing tables
   and advances the schema version from 5 to 6.
-  The sequencing database contract is not yet exposed
-  through a FastAPI router in server.py.
+  SequencingAPI exposes the CRUD methods at /api/sequencing.
+  Access is limited to the responsible person or an admin.
+  No frontend component currently calls these routes.
 end note
 
 note right of TopLevelMixin
