@@ -7,13 +7,14 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam linetype ortho
 
-note top
+legend left
   Solid arrows show imports, inheritance, or runtime wiring as labeled.
   Dotted arrows show HTTP calls from the frontend.
-end note
+endlegend
 
 package "Frontend" {
   component "Frontend/src/main.js" as FE_Main
+  component "Frontend/src/app.css" as FE_Css
   component "Frontend/src/App.svelte" as FE_App
   component "Frontend/src/lib/api.svelte.js" as FE_Api
   component "Frontend/src/lib/user.svelte.js" as FE_User
@@ -60,11 +61,17 @@ package "Models and shared backend code" {
   component "Backend/model/top_levels.py" as Model_TopLevels
   component "Backend/model/sequencing.py" as Model_Sequencing
   component "Backend/model/base.py" as Model_Base
+  component "Backend/model/dotdict.py" as Model_DotDict
+  component "Backend/model/errors.py" as Model_Errors
+  component "Backend/constants/misc.py" as Backend_Constants
+  component "Backend/session/constants.py" as Session_Constants
   component "Backend/config/config.py" as Config
   component "Backend/message/messages.py" as Messages
+  component "Backend/utils/logging_extension.py" as Logging
 }
 
 FE_Main --> FE_App : mounts
+FE_Main --> FE_Css : imports stylesheet
 FE_App --> FE_User : imports user state
 FE_App --> FE_Login : renders when signed out
 FE_App --> FE_Nav : renders when signed in
@@ -81,16 +88,16 @@ FE_Login --> FE_User : reads/updates user
 FE_Nav --> FE_User : reads user; calls logout
 FE_Profile --> FE_User : reads/updates user; calls logout
 
-FE_Api ..> BE_SessionApi : session/user, session/otp,\nsession/validate/{otp}
-FE_Api ..> BE_ProjectApi : project, project/permission
-FE_Api ..> BE_UserApi : user/update
-FE_Api ..> BE_BatchApi : requests batches
+FE_Api ..> BE_SessionApi : GET session/user;\nPOST session/otp;\nGET session/validate/{otp}
+FE_Api ..> BE_ProjectApi : GET project;\nPOST/DELETE project/permission
+FE_Api ..> BE_UserApi : POST user/update
+FE_Api ..> BE_BatchApi : GET batches
 note on link
   Batches.svelte requests /api/batches.
   server.py mounts BatchApi at /api/batch (singular).
 end note
 
-BE_Server --> MariaDB : creates database
+BE_Server --> MariaDB : instantiates DB adapter
 BE_Server --> BE_SessionManager : creates with database
 BE_Server --> BE_HelloApi : mounts at /api
 BE_Server --> BE_BatchApi : mounts at /api/batch
@@ -98,6 +105,7 @@ BE_Server --> BE_SessionApi : mounts at /api/session
 BE_Server --> BE_ProjectApi : mounts at /api/project
 BE_Server --> BE_UserApi : mounts at /api/user
 BE_Server --> BE_Frontend : mounts static-file handler at /
+BE_Server --> Logging : configures logging
 
 BE_BatchApi --> DB_TopLevel : receives database interface
 BE_BatchApi --> BE_SessionManager : session dependency
@@ -111,6 +119,13 @@ BE_SessionApi --> Messages : sends one-time-password email
 BE_SessionApi --> Model_Requests : SessionRequest
 BE_ProjectApi --> Model_Requests : permission request models
 BE_UserApi --> Model_Requests : UserUpdateRequest
+BE_HelloApi --> Backend_Constants : GET
+BE_SessionApi --> Backend_Constants : POST
+BE_ProjectApi --> Backend_Constants : GET, POST, DELETE
+BE_UserApi --> Backend_Constants : POST
+BE_BatchApi --> Backend_Constants : GET
+BE_Frontend --> Backend_Constants : GET
+BE_SessionApi --> Model_Errors : MissingUserException
 
 ProjectMixin --|> DB_Project
 UserMixin --|> DB_User
@@ -128,6 +143,8 @@ MariaDB --> Config : database connection settings
 ProjectMixin --> DB_Constants
 UserMixin --> DB_Constants
 SessionMixin --> DB_Constants
+SessionMixin --> Session_Constants : session duration
+SessionMixin --> Model_Errors : MissingUserException
 SequencingMixin --> DB_Constants : sequencing table names
 SequencingMixin --> Model_Sequencing : persistence mapping
 SequencingMixin --> Model_TopLevels : loads Aliquot and Batch
@@ -143,6 +160,9 @@ Model_TopLevels --> Model_User : User
 Model_Sequencing --> Model_Base : UserId and CreationTime
 Model_Sequencing --> Model_TopLevels : Aliquot
 Messages --> Config : email settings
+Config --> Model_DotDict : wraps loaded configuration
+Config --> Model_Errors : MissingConfigError
+Logging --> Config : logging configuration
 
 note right of SequencingMixin
   MariaDB._update5() creates the sequencing tables
