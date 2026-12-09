@@ -60,6 +60,9 @@
 	}
 </style>
 
+{#if !user_id}
+<h1>Add user</h1>
+{/if}
 <div>
 	<label>ID (email)</label>
 	<input type="email" bind:value={data.id} placeholder="Email address"/>
@@ -72,6 +75,7 @@
 	{/if}
 	<label>Name</label>
 	<input type="text" bind:value={data.name} placeholder="Name" />
+
 	<span />
 	<button onclick={saveUser}>
 		{#if user_id}

@@ -55,13 +55,19 @@
 	}
 </style>
 
+{#if !batch_id}
+<h1>Add batch</h1>
+{/if}
 <div>
 	<label>ID</label>
 	<input type="text" bind:value={data.id} placeholder="Batch ID"/>
+
 	<label>Virus</label>
 	<input type="text" bind:value={data.virus} placeholder="Virus" />
+
 	<label>Responsible person</label>
 	<UserSelector {commit} />
+
 	<span />
 	<button onclick={saveBatch}>
 		{#if batch_id}
