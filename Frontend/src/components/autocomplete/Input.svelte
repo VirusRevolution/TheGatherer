@@ -51,7 +51,7 @@ the methods:
 
     async function loadProposals(){
         reset();
-        if (!input_value || input_value.length <3) return;
+        if (!input_value || input_value.length <2) return;
         const json = await getProposals(input_value);
         console.log(json);
         proposals.options = json;
