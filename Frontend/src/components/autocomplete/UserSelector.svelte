@@ -8,7 +8,7 @@
     }
 
     function display(user){
-        return `${user.name} (${user.email})`;
+        return `${user.name} (${user.id})`;
     }
 
     async function getProposals(key){
