@@ -1,9 +1,9 @@
 <!--
 	This form can be used to
-	- either create a new user
-	- or edit an existing user
+	- either create a new USER
+	- or edit an existing USER
 
-	The behaviour depends on the user_id property:
+	The behavior depends on the user_id property:
 
 	If it is passed, the data of the existing user will be loaded and can be edited.
 	If it is missing, the form will create a new user
@@ -16,8 +16,7 @@
 
 	let { user_id = null, onSave = defaultOnSave } = $props();
 
-	let preset = {};
-	let data = $state(preset);
+	let data = $state({});
 	let current_user_changes_id = $derived(user_id == user.id && data.id != user_id)
 
 	function defaultOnSave(user){

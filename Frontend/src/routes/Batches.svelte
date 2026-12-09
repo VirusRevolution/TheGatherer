@@ -3,12 +3,16 @@
     import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
-    import Aliquots from '../components/Aliquots.svelte';
+    import Aliquots     from '../components/Aliquots.svelte';
     import Autocomplete from '../components/autocomplete/Input.svelte';
-    import UserDisplay from '../components/UserDisplay.svelte';
+    import BatchForm    from '../components/BatchForm.svelte';
+    import Overlay      from '../components/Overlay.svelte';
+    import UserDisplay  from '../components/UserDisplay.svelte';
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
     let batches = $state([]);
+    let show_batch_form = $state(false);
+
     let selected_batch = $state(null);
 
     let new_batch = $state({
@@ -36,6 +40,10 @@
         return [];
     }
 
+	function hideBatchForm(ev){
+		show_batch_form = false;
+	}
+
     async function loadBatches(){
         const resp = await get('batch');
         if (resp.ok){
@@ -43,14 +51,33 @@
         } else console.error('No error handler for loadBatches(…)'); // TODO
     }
 
+    function onSave(batch){
+        console.log('added',{batch});
+        batches.push(batch);
+        show_batch_form = false;
+    }
+
 	function selectBatch(batch){
 	    selected_batch = batch.id;
 	}
+
+    function showBatchForm(ev){
+		show_batch_form = true;
+	}
+
     onMount(loadBatches);
 </script>
 
 <h1>Batches</h1>
-
+{#if user.is_admin}
+{#if show_batch_form}
+<Overlay on_close={hideBatchForm}>
+    <BatchForm {onSave} />
+</Overlay>
+{:else}
+<button onclick={showBatchForm}>Add Batch</button>
+{/if}
+{/if}
 <table>
     <thead>
         <tr>
@@ -61,22 +88,6 @@
         </tr>
     </thead>
     <tbody>
-    {#if user.is_admin }
-    <tr>
-        <td>
-            <input type="text" bind:value={new_batch.id} />
-        </td>
-        <td>
-            <Autocomplete bind:value={new_batch.virus} editable={true} getProposals={getVirs} />
-        </td>
-        <td>
-            <UserSelector {commit} />
-        </td>
-        <td>
-            <button onclick={createBatch} {disabled}>create new batch</button>
-        </td>
-    </tr>
-    {/if}
     {#each batches as batch(batch.id)}
         <tr onclick={ev => selectBatch(batch)}>
             <td>{batch.id}</td>
