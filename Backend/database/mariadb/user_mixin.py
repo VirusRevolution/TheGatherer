@@ -2,7 +2,8 @@ from config.config         import config
 from database.constants    import *
 from database.user_api     import UserDB
 from logging               import getLogger
-from model.user            import User, SessionData
+from model.user            import User
+from model.requests        import AddUserRequest
 from pymysql.cursors       import DictCursor
 
 LOG            = getLogger("MariaDB/User")
@@ -21,6 +22,11 @@ class UserMixin(UserDB):
             cursor.execute(sql)
             self.connection.commit()
         LOG.debug(f"{TABLE_USERS} table created or already exists")
+
+    def create_user(self, user: AddUserRequest):
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"INSERT INTO {TABLE_USERS} ({USER_ID}, {NAME}) VALUES (%s, %s)", (user.id, user.name))
+            return User(email=user.id, name=user.name, projects=[], is_admin=False)
 
     def find_users(self, key: str) -> list[User]:
         key = f"%{key}%"

@@ -1,5 +1,6 @@
 from database.constants import not_implemented
-from model.user import User, SessionData
+from model.requests     import AddUserRequest
+from model.user        import User, SessionData
 
 class UserDB:
     """
@@ -9,7 +10,7 @@ class UserDB:
 	The actual implementations are in the DB-specific implementations, e.g. mariadb.py
 	"""
 
-    def create_user(self, user: User):
+    def create_user(self, user: AddUserRequest):
         """
         create a new user in the database
         :param user:

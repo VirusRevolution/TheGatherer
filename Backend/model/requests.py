@@ -9,6 +9,10 @@ class AddPermissionRequest(BaseModel):
     project: str
     permission: str
 
+class AddUserRequest(BaseModel):
+    id: UserId
+    name: str
+
 class DeletePermissionRequest(BaseModel):
     project: str
     permission: str
