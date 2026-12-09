@@ -1,7 +1,7 @@
 from database.constants import not_implemented
 from fastapi            import APIRouter
 from model.requests     import NewAliquotRequest, NewBatchRequest
-from model.top_levels   import Batch
+from model.top_levels   import Aliquot, Batch
 
 
 
