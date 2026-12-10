@@ -1,3 +1,7 @@
+from database.constants import not_implemented
+from model.base import UserId
+from model.infection import InfectionExperiment, InfectionExperimentWrite
+
 class InfectionExperimentDB:
     """
     This class is an INTERFACE that abstracts methods required for infection experiment management.
@@ -7,4 +11,19 @@ class InfectionExperimentDB:
     """
 
     def _create_infection_tables(self):
-        pass
+        not_implemented()
+
+    def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
+        not_implemented()
+
+    def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
+        not_implemented()
+
+    def list_infection_experiments(self, responsible_person: UserId | None = None) -> list[InfectionExperiment]:
+        not_implemented()
+
+    def update_infection_experiment(self, experiment: InfectionExperimentWrite, responsible_person: UserId | None = None,) -> None:
+        not_implemented()
+
+    def delete_infection_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
+        not_implemented()
