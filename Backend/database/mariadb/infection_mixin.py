@@ -1,39 +1,243 @@
 from logging import getLogger
 from database.constants    import *
 from database.infection_api import InfectionExperimentDB
+from model.base import UserId
+from model.infection import GeneralInformation, InfectionBatch, InfectionExperiment, InfectionExperimentWrite, SampleFile, SampleInformation
+from pymysql.cursors import DictCursor
 
 LOG = getLogger("MariaDB/Infection")
 
 class InfectionExperimentMixin(InfectionExperimentDB):
 
     def _create_infection_tables(self):
-        self._create_infection_sample_info_table()
-        self._create_infection_sample_files_table()
-        self._create_infection_sample_information_table()
+        self._create_infection_batches_table()
         self._create_infection_general_info_table()
-        self._create_infection_file_links_table()
+        self._create_infection_sample_information_table()
+        self._create_infection_sample_files_table()
 
-    def _create_infection_sample_info_table(self):
+    def _create_infection_batches_table(self):
         with self.connection.cursor() as cursor:
             sql = f"""
-                            CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_BATCHES} (
-                                {BATCH_NUMBER} VARCHAR(255) PRIMARY KEY,
-                                {BATCH_ID},
-                                {BATCH_PREP_DATE} DATETIME,
-                                {CELL_CULTURE_PASSAGE} VARCHAR(255),
-                                {MATERIAL_TYPE} VARCHAR(255),
-                                {MATERIAL_VOLUME} INT, # mililiter
-                                {PHYSICAL_STATE} VARCHAR(255),
-                                {RECONSTITUTION_METHOD} TEXT,
-                                {CULTURE_MEDIUM} VARHCHAR(255),
-                                {ANTIBIOTICS} TEXT,
-                                {TITER} DOUBLE, 
-                                {STORAGE_SPEC} TEXT,
-                                {CONTAMINATION} TEXT,
-                                {TREATMENT} TEXTT,
-                                {IDENTITY_METHODS} TEXT,
-                                {NOTES} TEXT
-                            )"""
+            CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_BATCHES} (
+                {BATCH_NUMBER} VARCHAR(255) PRIMARY KEY,
+                {BATCH_ID},
+                {BATCH_PREP_DATE} DATETIME,
+                {CELL_CULTURE_PASSAGE} VARCHAR(255),
+                {MATERIAL_TYPE} VARCHAR(255),
+                {MATERIAL_VOLUME} INT, # mililiter
+                {PHYSICAL_STATE} VARCHAR(255),
+                {RECONSTITUTION_METHOD} TEXT,
+                {CULTURE_MEDIUM} VARCHAR(255),
+                {ANTIBIOTICS} TEXT,
+                {TITER} DOUBLE, 
+                {STORAGE_SPEC} TEXT,
+                {CONTAMINATION} TEXT,
+                {TREATMENT} TEXT,
+                {IDENTITY_METHODS} TEXT,
+                {NOTES} TEXT
+            )"""
             cursor.execute(sql)
             self.connection.commit()
-        LOG.debug(f"{TABLE_USERS} table created or already exists")
+        LOG.debug(f"{TABLE_INFECTION_BATCHES} table created or already exists")
+
+    def _create_infection_general_info_table(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_EXPERIMENTS} (
+                {ID} VARCHAR(64) PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                {DESCRIPTION} TEXT NOT NULL,
+                {RESPONSIBLE},
+                {DATE} TIMESTAMP NOT NULL
+            )"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_INFECTION_EXPERIMENTS} table created or already exists")
+
+    def _create_infection_sample_information_table(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_SAMPLES} (
+                sample_row_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                experiment_id VARCHAR(64) NOT NULL REFERENCES {TABLE_INFECTION_EXPERIMENTS}({ID}) ON DELETE CASCADE,
+                batch_id VARCHAR(255) NOT NULL REFERENCES {TABLE_INFECTION_BATCHES}({BATCH_NUMBER}),
+                sample_code VARCHAR(255) NOT NULL,
+                virus_name VARCHAR(255) NOT NULL,
+                virus_strain VARCHAR(255),
+                virus_species VARCHAR(255),
+                virus_genus VARCHAR(255),
+                virus_family VARCHAR(255),
+                virus_order VARCHAR(255),
+                host_name VARCHAR(255),
+                propagation_type VARCHAR(255),
+                propagation_substrate VARCHAR(255),
+                propagation_incubation VARCHAR(255),
+                propagation_expected_effect VARCHAR(255),
+                providing_institution VARCHAR(255),
+                providing_date DATETIME,
+                reference_doi VARCHAR(255),
+                {NOTES} TEXT
+            )"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_INFECTION_SAMPLES} table created or already exists")
+
+    def _create_infection_sample_files_table(self):
+        with self.connection.cursor() as cursor:
+            sql = f"""
+            CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_SAMPLE_FILES} (
+                experiment_id VARCHAR(64) NOT NULL REFERENCES {TABLE_INFECTION_EXPERIMENTS}({ID}) ON DELETE CASCADE,
+                file_hash CHAR(32) NOT NULL,
+                file_name VARCHAR(255) NOT NULL,
+                info TEXT,
+                file_date TIMESTAMP NOT NULL,
+                PRIMARY KEY (experiment_id, file_hash)
+            )"""
+            cursor.execute(sql)
+            self.connection.commit()
+        LOG.debug(f"{TABLE_INFECTION_SAMPLE_FILES} table created or already exists")
+
+    def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
+        sql = f"INSERT INTO {TABLE_INFECTION_EXPERIMENTS} ({ID}, title, {DESCRIPTION}, responsible_person, {DATE}) VALUES (%(id)s, %(title)s, %(description)s, %(responsible_person)s, %(date)s)"
+        try:
+            with self.connection.cursor() as cursor:
+                cursor.execute(sql, experiment.general.model_dump())
+                self._insert_infection_experiment_details(cursor, experiment)
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            raise
+
+    def _insert_infection_experiment_details(self, cursor, experiment: InfectionExperimentWrite) -> None:
+        experiment_id = experiment.general.id
+        for table, records in (
+            (TABLE_INFECTION_SAMPLES, experiment.samples),
+            (TABLE_INFECTION_SAMPLE_FILES, experiment.sample_files),
+        ):
+            if not records:
+                continue
+            rows = [record.model_dump() | {"experiment_id": experiment_id} for record in records]
+
+            columns = ", ".join(rows[0])
+            values = ", ".join(f"%({column})s" for column in rows[0])
+            sql = f"INSERT INTO {table} ({columns}) VALUES ({values})"
+            cursor.executemany(sql, rows)
+
+    def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(
+                f"SELECT * FROM {TABLE_INFECTION_EXPERIMENTS} WHERE {ID} = %s",
+                (experiment_id,),
+            )
+            general = cursor.fetchone()
+            if general is not None:
+                return self._load_infection_experiment(cursor, general)
+            return None
+
+    def list_infection_experiments(self, responsible_person: UserId | None = None) -> list[InfectionExperiment]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_INFECTION_EXPERIMENTS}"
+            params = ()
+            if responsible_person is not None:
+                query += " WHERE responsible_person = %s"
+                params = (responsible_person,)
+            cursor.execute(query + f" ORDER BY {ID}", params)
+            return [self._load_infection_experiment(cursor, general) for general in cursor.fetchall()]
+
+    def _load_infection_experiment(self, cursor, general: dict) -> InfectionExperiment:
+        params = (general[ID],)
+        cursor.execute(
+            f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s ORDER BY sample_row_id",
+            params,
+        )
+        samples = [SampleInformation.model_validate(row) for row in cursor.fetchall()]
+        cursor.execute(
+            f"""
+            SELECT * FROM {TABLE_INFECTION_BATCHES}
+            WHERE batch_number IN (
+                SELECT batch_id FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s
+            )
+            ORDER BY batch_number
+            """,
+            params,
+        )
+        batches = []
+        for row in cursor.fetchall():
+            for column in (MATERIAL_VOLUME, TITER):
+                if row[column] is not None:
+                    row[column] = str(row[column])
+            batches.append(InfectionBatch.model_validate(row))
+
+        cursor.execute(
+            f"""
+            SELECT file_hash AS `hash`, file_name, info, file_date
+            FROM {TABLE_INFECTION_SAMPLE_FILES}
+            WHERE experiment_id = %s ORDER BY file_hash
+            """,
+            params,
+        )
+        return InfectionExperiment(general=GeneralInformation.model_validate(general), batches=batches, samples=samples, sample_files=[SampleFile.model_validate(row) for row in cursor.fetchall()]) 
+
+    def update_infection_experiment(self, experiment: InfectionExperimentWrite, responsible_person: UserId | None = None,) -> None:
+        general = experiment.general
+        try:
+            with self.connection.cursor() as cursor:
+                query = (
+                    f"SELECT 1 FROM {TABLE_INFECTION_EXPERIMENTS} "
+                    f"WHERE {ID} = %s"
+                )
+                params = (general.id,)
+                if responsible_person is not None:
+                    query += " AND responsible_person = %s"
+                    params += (responsible_person,)
+                cursor.execute(
+                    query + " FOR UPDATE",
+                    params,
+                )
+                if cursor.fetchone() is None:
+                    raise LookupError(f"Infection experiment {general.id!r} does not exist")
+
+                cursor.execute(
+                    f"""
+                    UPDATE {TABLE_INFECTION_EXPERIMENTS}
+                    SET title = %s, {DESCRIPTION} = %s,
+                        responsible_person = %s, {DATE} = %s
+                    WHERE {ID} = %s
+                    """,
+                    (
+                        general.title,
+                        general.description,
+                        general.responsible_person,
+                        general.date,
+                        general.id,
+                    ),
+                )
+                cursor.execute(
+                    f"DELETE FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s",
+                    (general.id,),
+                )
+                cursor.execute(
+                    f"DELETE FROM {TABLE_INFECTION_SAMPLE_FILES} WHERE experiment_id = %s",
+                    (general.id,),
+                )
+                self._insert_infection_experiment_details(cursor, experiment)
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            raise
+
+    def delete_infection_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
+        try:
+            with self.connection.cursor() as cursor:
+                query = f"DELETE FROM {TABLE_INFECTION_EXPERIMENTS} WHERE {ID} = %s"
+                params = (experiment_id,)
+                if responsible_person is not None:
+                    query += " AND responsible_person = %s"
+                    params += (responsible_person,)
+                cursor.execute(query, params)
+                if cursor.rowcount == 0:
+                    raise LookupError(f"Infection experiment {experiment_id!r} does not exist")
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            raise
