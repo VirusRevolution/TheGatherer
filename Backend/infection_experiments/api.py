@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from constants.misc import DELETE, GET, POST, PUT
 from database.infection_api import InfectionExperimentDB
-from model.infection import InfectionExperiment, InfectionExperimentWrite
+from model.infection import InfectionBatch, InfectionExperiment, InfectionExperimentWrite
 from model.user import SessionData
+from pymysql.err import IntegrityError
 from session.manager import SessionManager
 from typing import Annotated
 
@@ -11,6 +12,21 @@ class InfectionExperimentAPI(APIRouter):
     def __init__(self, session_manager: SessionManager, infection_experiments: InfectionExperimentDB):
         super().__init__()
         self.infection_experiments = infection_experiments
+
+        def list_batches(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> list[InfectionBatch]:
+            return self.infection_experiments.list_infection_batches(batch_id)
+
+        def create_batch(batch_id: str, batch: InfectionBatch, session: Annotated[SessionData, Depends(session_manager)]) -> InfectionBatch:
+            if not session.user.is_admin:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "Only administrators can create infection batches.")
+            try:
+                return self.infection_experiments.create_infection_batch(batch.model_copy(update={"batch_id": batch_id}))
+            except IntegrityError as error:
+                if error.args[0] == 1062:
+                    raise HTTPException(status.HTTP_409_CONFLICT, "That infection batch number already exists.") from error
+                if error.args[0] == 1452:
+                    raise HTTPException(status.HTTP_404_NOT_FOUND, "The parent batch does not exist.") from error
+                raise
 
         def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[InfectionExperiment]:
             responsible_person = (None if session.user.is_admin else session.user.id)
@@ -46,6 +62,8 @@ class InfectionExperimentAPI(APIRouter):
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Infection experiment {experiment_id!r} does not exist") from error
 
+        self.add_api_route("/batches/{batch_id}", list_batches, methods=[GET])
+        self.add_api_route("/batches/{batch_id}", create_batch, methods=[POST], status_code=status.HTTP_201_CREATED)
         self.add_api_route("", list_experiments, methods=[GET])
         self.add_api_route("", create_experiment, methods=[POST], status_code=status.HTTP_201_CREATED)
         self.add_api_route("/{experiment_id}", get_experiment, methods=[GET])

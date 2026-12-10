@@ -97,6 +97,39 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             self.connection.commit()
         LOG.debug(f"{TABLE_INFECTION_SAMPLE_FILES} table created or already exists")
 
+    @staticmethod
+    def _infection_batch_from_row(row: dict) -> InfectionBatch:
+        for column in (MATERIAL_VOLUME, TITER):
+            if row[column] is not None:
+                row[column] = str(row[column])
+        return InfectionBatch.model_validate(row)
+
+    def list_infection_batches(self, batch_id: str) -> list[InfectionBatch]:
+        with self.connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(
+                f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s ORDER BY {BATCH_NUMBER}",
+                (batch_id,),
+            )
+            return [self._infection_batch_from_row(row) for row in cursor.fetchall()]
+
+    def create_infection_batch(self, batch: InfectionBatch) -> InfectionBatch:
+        data = batch.model_dump()
+        columns = ", ".join(data)
+        values = ", ".join(f"%({column})s" for column in data)
+        try:
+            with self.connection.cursor(cursor=DictCursor) as cursor:
+                cursor.execute(f"INSERT INTO {TABLE_INFECTION_BATCHES} ({columns}) VALUES ({values})", data)
+                cursor.execute(
+                    f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_NUMBER} = %s",
+                    (batch.batch_number,),
+                )
+                created = self._infection_batch_from_row(cursor.fetchone())
+            self.connection.commit()
+            return created
+        except Exception:
+            self.connection.rollback()
+            raise
+
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
         sql = f"INSERT INTO {TABLE_INFECTION_EXPERIMENTS} ({ID}, title, {DESCRIPTION}, responsible_person, {DATE}) VALUES (%(id)s, %(title)s, %(description)s, %(responsible_person)s, %(date)s)"
         try:
@@ -161,12 +194,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             """,
             params,
         )
-        batches = []
-        for row in cursor.fetchall():
-            for column in (MATERIAL_VOLUME, TITER):
-                if row[column] is not None:
-                    row[column] = str(row[column])
-            batches.append(InfectionBatch.model_validate(row))
+        batches = [self._infection_batch_from_row(row) for row in cursor.fetchall()]
 
         cursor.execute(
             f"""

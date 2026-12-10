@@ -1,6 +1,6 @@
 from database.constants import not_implemented
 from model.base import UserId
-from model.infection import InfectionExperiment, InfectionExperimentWrite
+from model.infection import InfectionBatch, InfectionExperiment, InfectionExperimentWrite
 
 class InfectionExperimentDB:
     """
@@ -11,6 +11,12 @@ class InfectionExperimentDB:
     """
 
     def _create_infection_tables(self):
+        not_implemented()
+
+    def list_infection_batches(self, batch_id: str) -> list[InfectionBatch]:
+        not_implemented()
+
+    def create_infection_batch(self, batch: InfectionBatch) -> InfectionBatch:
         not_implemented()
 
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
