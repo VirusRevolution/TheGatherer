@@ -20,7 +20,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_BATCHES} (
                 {BATCH_NUMBER} VARCHAR(255) PRIMARY KEY,
-                {BATCH_ID},
+                {BATCH_ID_COLUMN},
                 {BATCH_PREP_DATE} DATETIME,
                 {CELL_CULTURE_PASSAGE} VARCHAR(255),
                 {MATERIAL_TYPE} VARCHAR(255),
@@ -47,7 +47,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
                 {ID} VARCHAR(64) PRIMARY KEY,
                 title VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT NOT NULL,
-                {RESPONSIBLE},
+                {RESPONSIBLE_COLUMN},
                 {DATE} TIMESTAMP NOT NULL
             )"""
             cursor.execute(sql)

@@ -27,9 +27,10 @@ ALIQUOT     = "aliquot"
 ALIQUOT_REF = f"{ALIQUOT} VARCHAR(64) NOT NULL REFERENCES {TABLE_ALIQUOTS}({ID})"
 ANTIBIOTICS = "antibiotics"
 
-BATCH_ID     = "batch_id"
-BATCH_NUMBER = "batch_number"
-BATCH_REF    = f"{BATCH_ID} VARCHAR(64) NOT NULL REFERENCES {TABLE_BATCHES}({ID})"
+BATCH_ID        = "batch_id"
+BATCH_NUMBER    = "batch_number"
+BATCH_PREP_DATE = "batch_prep_date"
+BATCH_REF       = f"{BATCH_ID} VARCHAR(64) NOT NULL REFERENCES {TABLE_BATCHES}({ID})"
 
 CELL_CULTURE_PASSAGE = "cell_culture_passage"
 CONCENTRATION        = "concentration" # ng/µl
