@@ -16,7 +16,7 @@ the methods:
 * commit(value): this method is called, when the user selects an option from an non-editable list or presses enter after selecting an entry from a editable list
 -->
 <script>
-	let { commit = defaultCommit, editable = false, display = defaultDisplay, getProposals = defaultProposals, placeholder = "", preset = null, value = $bindable() } = $props();
+	let { commit = defaultCommit, editable = false, display = defaultDisplay, getProposals = defaultProposals, input_id = null, placeholder = "", preset = null, value = $bindable() } = $props();
 
 	let input_value = $state(preset);
 	let proposals = $state({ options: [], selected: null });
@@ -128,7 +128,7 @@ the methods:
 </style>
 
 <section>
-	<input bind:this={input} type="text" {placeholder} bind:value={input_value} onkeyup={typed} {onfocusout} />
+	<input bind:this={input} type="text" id={input_id} {placeholder} bind:value={input_value} onkeyup={typed} {onfocusout} />
 	{#if proposals.options.length > 0}
 	<div>
 		<ul>
