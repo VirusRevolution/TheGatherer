@@ -13,7 +13,7 @@ class InfectionExperimentAPI(APIRouter):
         self.infection_experiments = infection_experiments
 
         def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[InfectionExperiment]:
-            responsible_person = (None if session.user.is_admin else session.user.email)
+            responsible_person = (None if session.user.is_admin else session.user.id)
             return self.infection_experiments.list_infection_experiments(responsible_person)
 
         def get_experiment(experiment_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> InfectionExperiment:
@@ -34,7 +34,7 @@ class InfectionExperimentAPI(APIRouter):
             self._require_owner_or_admin(experiment.general.responsible_person, session)
 
             try:
-                self.infection_experiments.update_infection_experiment(experiment, None if session.user.is_admin else session.user.email)
+                self.infection_experiments.update_infection_experiment(experiment, None if session.user.is_admin else session.user.id)
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Infection experiment {experiment_id!r} does not exist") from error
 
@@ -42,7 +42,7 @@ class InfectionExperimentAPI(APIRouter):
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.general.responsible_person, session)
             try:
-                self.infection_experiments.delete_infection_experiment(experiment_id, None if session.user.is_admin else session.user.email)
+                self.infection_experiments.delete_infection_experiment(experiment_id, None if session.user.is_admin else session.user.id)
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Infection experiment {experiment_id!r} does not exist") from error
 
@@ -60,5 +60,5 @@ class InfectionExperimentAPI(APIRouter):
 
     @staticmethod
     def _require_owner_or_admin(responsible_person: str, session: SessionData) -> None:
-        if not session.user.is_admin and session.user.email != responsible_person:
+        if not session.user.is_admin and session.user.id != responsible_person:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the responsible person or an admin may access this experiment")   

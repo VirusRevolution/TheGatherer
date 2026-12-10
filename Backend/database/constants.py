@@ -21,20 +21,15 @@ BATCH_ID_COLUMN = f"{BATCH_ID} VARCHAR(64) REFERENCES {TABLE_BATCHES}({ID})"
 
 CREATION_TIME = "creation_time"
 CREATION_TIME_COLUMN = f"{CREATION_TIME} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
-ID      = "id"
-USER_ID = "email"
 
-ALIQUOT     = "aliquot"
 ANTIBIOTICS = "antibiotics"
 
-BATCH_ID        = f"batch_id VARCHAR(64) REFERENCES {TABLE_BATCHES}({ID})"
 BATCH_NUMBER    = "batch_number"
 BATCH_PREP_DATE = "batch_prep_date"
 
 CELL_CULTURE_PASSAGE = "cell_culture_passage"
 CONTAMINATION        = "contamination"
 CULTURE_MEDIUM       = "culture_medium"
-CREATION_TIME        = "creation_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
 
 DATE        = "date"
 DEPARTMENT  = "department"
@@ -42,12 +37,10 @@ DESCRIPTION = "description"
 
 IDENTITY_METHODS = "identity_methods"
 
-EXPERIMENT = "experiment"
 EXPIRATION = "expiration"
 
 INSTITUTION = "institution"
 
-NAME = "name"
 PERMISSION = "permission"
 PROJECT = "project"
 RESPONSIBLE = "responsible_person"
@@ -59,13 +52,9 @@ MATERIAL_VOLUME = "material_volume"
 NAME  = "name"
 NOTES = "notes"
 
-PERMISSION     = "permission"
 PHYSICAL_STATE = "physical_state"
-PROJECT        = "project"
 
 RECONSTITUTION_METHOD = "reconstitution_method"
-RESPONSIBLE           = f"responsible_person VARCHAR(255) NOT NULL REFERENCES {TABLE_USERS}({USER_ID})"
-SESSION_ID            = "session_id"
 STORAGE_SPEC          = "storage_spec"
 
 TITER     = "titer"
