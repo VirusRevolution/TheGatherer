@@ -10,11 +10,12 @@ export function logout(ev = null){
 }
 
 const user_directory = {}
+let userLookupQueue = Promise.resolve();
 
 export async function getUser(id){
 	let user = user_directory[id];
 	if (!user) {
-		const resp = await get("user/"+id);
+		const resp = await (userLookupQueue = userLookupQueue.catch(() => {}).then(() => get("user/" + encodeURIComponent(id))));
 		if (resp.ok){
 			user = await resp.json();
 			user_directory[id] = user;
