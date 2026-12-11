@@ -1,3 +1,3 @@
 <footer>
-	<a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
+	<a href="https://github.com/VirusRevolution/TheGatherer" target="_blank">GitHub repository</a>
 </footer>
