@@ -5,7 +5,7 @@ from model.user import SessionData
 from pymysql.err import IntegrityError
 from session.manager import SessionManager
 from typing import Annotated, NoReturn
-from database.sequencing import SequencingDB
+from database.sequencing_api import SequencingDB
 
 
 class SequencingAPI(APIRouter):

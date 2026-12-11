@@ -37,7 +37,7 @@ class SampleInformation(BaseModel):
     aliquot: AliquotId
     notes: str | None = None
 
-    @field_validator("age_timepoint_value")
+    @field_validator("age")
     @classmethod
     def validate_nonnegative_timepoint(cls, value):
         if value is not None and value < 0:
@@ -67,9 +67,9 @@ class SampleFile(BaseModel):
     description: str | None = None
     creation_time: CreationTime
 
-    @field_validator("file_hash")
+    @field_validator("hash")
     @classmethod
-    def validate_md5(cls, value):
+    def validate_hash(cls, value):
         if re.fullmatch(r"[0-9a-fA-F]{32}", value) is None:
             raise ValueError("file_hash must be a 32-character MD5 digest")
         return value

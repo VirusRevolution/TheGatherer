@@ -1,6 +1,6 @@
 from database.constants import not_implemented
-from model.base import UserId
-from model.sequencing import SequencingExperiment
+from model.base         import UserId
+from model.sequencing   import SequencingExperiment
 
 
 class SequencingDB:

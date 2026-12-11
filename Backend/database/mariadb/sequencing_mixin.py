@@ -1,5 +1,5 @@
 from database.constants import *
-from database.sequencing import SequencingDB
+from database.sequencing_api import SequencingDB
 from logging import getLogger
 from model.base import UserId
 from model.sequencing import (
@@ -19,13 +19,13 @@ class SequencingMixin(SequencingDB):
 
     def _create_sequencing_tables(self) -> None:
         statements = (
-            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_EXPERIMENTS} ({ID} VARCHAR(64) PRIMARY KEY, {TITLE} VARCHAR(255) NOT NULL, {DESCRIPTION} TEXT NOT NULL, {RESPONSIBLE}, {DATE} TIMESTAMP NOT NULL)",
+            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_EXPERIMENTS} ({ID} VARCHAR(64) PRIMARY KEY, {TITLE} VARCHAR(255) NOT NULL, {DESCRIPTION} TEXT NOT NULL, {RESPONSIBLE_REF}, {DATE} TIMESTAMP NOT NULL)",
             f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_REF}, {EXTRACTION_METHOD} TEXT NOT NULL, {LIBRARY_PREP} TEXT NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
             f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_STRATEGIES} ({EXPERIMENT_REF}, {SEQUENCER} VARCHAR(255) NOT NULL, {NOTES} TEXT, {R1} DOUBLE NOT NULL, {R2} DOUBLE NOT NULL, {I1} DOUBLE NOT NULL, {I2} DOUBLE NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
             f"""
             CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLES} (
                 {ID} BIGINT AUTO_INCREMENT PRIMARY KEY,
-                {EXPERIMENT_REF}
+                {EXPERIMENT_REF},
                 {NUMBER} INT,
                 {SAMPLE_ID} VARCHAR(255),
                 {RUN_ID} INT,

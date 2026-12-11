@@ -22,7 +22,7 @@ class TopLevelMixin(TopLevelDB):
                 {ID} VARCHAR(64) PRIMARY KEY,
                 {BATCH_REF},
                 {CREATION_TIME_COLUMN} ,
-                {RESPONSIBLE_COLUMN}
+                {RESPONSIBLE_REF}
             );"""
             cursor.execute(sql)
             connection.commit()
@@ -36,7 +36,7 @@ class TopLevelMixin(TopLevelDB):
                 {ID}            VARCHAR(64) PRIMARY KEY,
                 {VIRUS}          VARCHAR(255) NOT NULL,
                 {CREATION_TIME_COLUMN},
-                {RESPONSIBLE_COLUMN}
+                {RESPONSIBLE_REF}
             );"""
             cursor.execute(sql)
             connection.commit()
@@ -50,7 +50,7 @@ class TopLevelMixin(TopLevelDB):
                 {ID} VARCHAR(64) PRIMARY KEY,
                 {NAME} VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT,
-                {RESPONSIBLE_COLUMN},
+                {RESPONSIBLE_REF},
                 {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
             cursor.execute(sql)
