@@ -9,7 +9,8 @@ LOG            = getLogger("MariaDB/Project")
 class ProjectMixin(ProjectDB):
 
     def _create_table_project_paths(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
                     CREATE TABLE IF NOT EXISTS {TABLE_PROJECT_PERMISSIONS} (
                         {PROJECT} VARCHAR(255),
@@ -17,12 +18,13 @@ class ProjectMixin(ProjectDB):
                         PRIMARY KEY ({PROJECT}, {PERMISSION})
                     )"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_USERS} table created or already exists")
 
 
     def add_project_permission(self, project: str, permission: str) -> dict:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"INSERT INTO {TABLE_PROJECT_PERMISSIONS} ({PROJECT}, {PERMISSION}) VALUES (%s, %s)"
             values = (project, permission)
             cursor.execute(query, values)
@@ -33,7 +35,8 @@ class ProjectMixin(ProjectDB):
             }
 
     def delete_permission(self, project: str, permission: str) -> dict:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"DELETE FROM {TABLE_PROJECT_PERMISSIONS} WHERE {PROJECT} = %s AND {PERMISSION} = %s"
             values = (project, permission)
             cursor.execute(query, values)
@@ -44,7 +47,8 @@ class ProjectMixin(ProjectDB):
             }
 
     def get_project_by_permission(self, permission: str) -> list[Project]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_PROJECT_PERMISSIONS} WHERE {PERMISSION} = %s"
             cursor.execute(query, (permission,))
             map = {}
@@ -60,7 +64,8 @@ class ProjectMixin(ProjectDB):
             return list(map.values())
 
     def list_projects(self) -> list[Project]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_PROJECT_PERMISSIONS}")
             map = {}
             for row in cursor.fetchall():

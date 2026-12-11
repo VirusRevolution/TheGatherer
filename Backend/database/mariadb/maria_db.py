@@ -1,3 +1,5 @@
+import threading
+from concurrent.futures import thread
 from socket import gaierror
 
 import pymysql
@@ -25,16 +27,17 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         create connection to MariaDB, update tables if required
         """
         super().__init__()
+        self._conn_params = dict(
+            user=config.db.user,
+            password=config.db.password,
+            database=config.db.database,
+            port=config.db.port,
+        )
         connection = None
         for host in config.db.hosts:
             try:
-                connection = pymysql.connect(
-                    host=host,
-                    user=config.db.user,
-                    password=config.db.password,
-                    database=config.db.database,
-                    port=config.db.port
-                )
+                self._conn_params['host'] = host;
+                connection = pymysql.connect(**self._conn_params)
                 LOG.info(f"Connected to database at {host}:{config.db.port}")
                 break
             except Exception as oe:
@@ -42,12 +45,12 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
                     LOG.warning(oe)
         if connection is None:
             raise Exception("Failed to establish database connection!")
-        self.connection = connection
+        self._local = threading.local()
         self._update_tables()
 
-
     def _create_table_institutions(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_INSTITUTIONS} (
                 {ID}            INT PRIMARY KEY,
@@ -56,7 +59,7 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
                 {CREATION_TIME_COLUMN}
             );"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_INSTITUTIONS} table created or already exists")
 
 
@@ -67,9 +70,10 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         :return:
         """
         sql = f"CREATE TABLE IF NOT EXISTS {TABLE_SETTINGS} (`key` VARCHAR(255) NOT NULL PRIMARY KEY, value TEXT)"
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_SETTINGS} table created or already exists")
 
 
@@ -80,7 +84,8 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         :return:
         """
         try:
-            with self.connection.cursor() as cursor:
+            connection = self.connection()
+            with connection.cursor() as cursor:
                 cursor.execute(f"SELECT value FROM {TABLE_SETTINGS} WHERE `key` = '{DB_VERSION}'")
                 result = cursor.fetchone()
                 if result is None:
@@ -165,10 +170,17 @@ class MariaDB(ProjectMixin, SessionMixin, TopLevelMixin, UserMixin):
         :param version:
         :return:
         """
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             cursor.execute(f"INSERT INTO {TABLE_SETTINGS} (`key`, value) VALUES (%s, %s) ON DUPLICATE KEY UPDATE value = VALUES(value)", (DB_VERSION, str(version)))
-            self.connection.commit()
+            connection.commit()
             LOG.debug(f"Database version set to {version}")
 
 # start of public methods
 
+    def connection(self) -> pymysql.Connection:
+        conn = getattr(self._local, "connection", None)
+        if conn is None or not conn.open:
+            conn = pymysql.connect(**self._conn_params)
+            self._local.connection = conn
+        return conn

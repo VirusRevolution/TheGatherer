@@ -15,7 +15,8 @@ class TopLevelMixin(TopLevelDB):
     """
 
     def _create_table_aliquots(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
@@ -24,11 +25,12 @@ class TopLevelMixin(TopLevelDB):
                 {RESPONSIBLE_COLUMN}
             );"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_ALIQUOTS} table created or already exists")
 
     def _create_table_batches(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_BATCHES} (
                 {ID}            VARCHAR(64) PRIMARY KEY,
@@ -37,11 +39,12 @@ class TopLevelMixin(TopLevelDB):
                 {RESPONSIBLE_COLUMN}
             );"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_BATCHES} table created or already exists")
 
     def _create_table_experiments(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
@@ -51,11 +54,12 @@ class TopLevelMixin(TopLevelDB):
                 {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_EXPERIMENTS} table created or already exists")
 
     def _create_table_experiment_aliquots(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
                 {EXPERIMENT} VARCHAR(64) REFERENCES {TABLE_EXPERIMENTS}({ID}),
@@ -63,11 +67,12 @@ class TopLevelMixin(TopLevelDB):
                 PRIMARY KEY ({EXPERIMENT}, {ALIQUOT})
             );"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
 
     def add_aliquot(self, batch_id: str, aliquot: NewAliquotRequest) -> Aliquot:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"INSERT INTO {TABLE_ALIQUOTS} ({ID}, {BATCH_ID}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (aliquot.id, batch_id, aliquot.responsible_person))
             cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s AND {ID} = %s", (batch_id, aliquot.id))
             creation_time = cursor.fetchone()[CREATION_TIME]
@@ -79,23 +84,26 @@ class TopLevelMixin(TopLevelDB):
         if responsible_user is None:
             raise MissingUserException(batch.responsible_person)
 
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"INSERT INTO {TABLE_BATCHES} ({ID}, {VIRUS}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (batch.id, batch.virus, batch.responsible_person))
-            self.connection.commit()
+            connection.commit()
             cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_BATCHES} WHERE {ID} = %s", (batch.id,))
             creation_time = cursor.fetchone()[CREATION_TIME]
             saved_batch = Batch(id=batch.id, virus=batch.virus, creation_time=creation_time, responsible_person=batch.responsible_person)
             return saved_batch
 
     def get_batch(self, batch_id: str) -> Batch | None:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES} WHERE {ID} = %s"
             cursor.execute(query, (batch_id,))
             return self._row_to_batch(cursor.fetchone())
 
 
     def list_aliquots(self, batch_id: str) -> list[Aliquot]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s"
             cursor.execute(query, (batch_id,))
             list = []
@@ -105,7 +113,8 @@ class TopLevelMixin(TopLevelDB):
             return list
 
     def list_batches(self) -> list[Batch]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES}"
             cursor.execute(query)
             list = []
@@ -115,7 +124,8 @@ class TopLevelMixin(TopLevelDB):
 
 
     def search_virus(self, key: str) -> list[str]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             key = f"%{key}%"
             query = f"SELECT DISTINCT {VIRUS} FROM {TABLE_BATCHES} WHERE {VIRUS} LIKE %s"
             cursor.execute(query, (key,))

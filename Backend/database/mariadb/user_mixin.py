@@ -11,7 +11,8 @@ LOG            = getLogger("MariaDB/User")
 class UserMixin(UserDB):
 
     def _create_table_users(self):
-        with self.connection.cursor() as cursor:
+        connection = self.connection()
+        with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_USERS} (
                 {ID} VARCHAR(255) PRIMARY KEY,
@@ -20,17 +21,19 @@ class UserMixin(UserDB):
                 {CREATION_TIME_COLUMN}
             )"""
             cursor.execute(sql)
-            self.connection.commit()
+            connection.commit()
         LOG.debug(f"{TABLE_USERS} table created or already exists")
 
     def create_user(self, user: AddUserRequest) -> User:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"INSERT INTO {TABLE_USERS} ({ID}, {NAME}) VALUES (%s, %s)", (user.id, user.name))
             return User(id=user.id, name=user.name, projects=[], is_admin=False)
 
     def find_users(self, key: str) -> list[User]:
         key = f"%{key}%"
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_USERS} WHERE {ID} LIKE %s OR {NAME} LIKE %s",(key,key,))
             result = []
             for row in cursor.fetchall():
@@ -42,7 +45,8 @@ class UserMixin(UserDB):
         # Look up the user by email in the users table
         is_admin = id in config.admin_users
 
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_USERS} WHERE {ID} = %s", (id,))
             row = cursor.fetchone()
             if row is None:
@@ -57,7 +61,8 @@ class UserMixin(UserDB):
             return User(id=id, name=name, projects=[], is_admin=is_admin)
 
     def list_users(self) -> list[User]:
-        with self.connection.cursor(cursor=DictCursor) as cursor:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_USERS}")
             result = []
             for row in cursor.fetchall():
@@ -73,8 +78,9 @@ class UserMixin(UserDB):
         if email_changed and new_id in config.admin_users:
             raise ValueError("This email is reserved for a configured admin.")
 
+        connection = self.connection()
         try:
-            with self.connection.cursor() as cursor:
+            with connection.cursor() as cursor:
                 cursor.execute(f"SELECT 1 FROM {TABLE_USERS} WHERE {ID} = %s FOR UPDATE", (old_id,))
                 if cursor.fetchone() is None:
                     if old_id not in config.admin_users:
@@ -86,9 +92,9 @@ class UserMixin(UserDB):
                 if email_changed:
                     cursor.execute(f"DELETE FROM {TABLE_SESSIONS} WHERE {USER_ID} = %s", (old_id,))
 
-            self.connection.commit()
+            connection.commit()
         except Exception as ex:
             LOG.warning(f"Failed to update user: ",ex)
-            self.connection.rollback()
+            connection.rollback()
             raise
 
