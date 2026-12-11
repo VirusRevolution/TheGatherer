@@ -1,5 +1,6 @@
 <script>
 	import BatchDisplay   from './BatchDisplay.svelte';
+	import Experiments    from './Experiments.svelte';
 	import UserDisplay    from './UserDisplay.svelte';
 
 	let { aliquot } = $props();
@@ -26,4 +27,6 @@
             </tr>
         </tbody>
     </table>
+
+    <Experiments {aliquot} />
 </section>
