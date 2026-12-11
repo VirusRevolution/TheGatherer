@@ -33,7 +33,8 @@
 		data.id = user_id;
 	}
 
-	async function saveUser(ev){
+	async function onsubmit(ev){
+	    ev.preventDefault();
 		const resp = await post(user_id ? `user/${user_id}` : 'user', data);
 		if (resp.ok) {
 			if (current_user_changes_id) {
@@ -48,7 +49,7 @@
 </script>
 
 <style>
-	div{
+	form{
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 	}
@@ -63,7 +64,7 @@
 {#if !user_id}
 <h1>Add user</h1>
 {/if}
-<div>
+<form {onsubmit}>
 	<label>ID (email)</label>
 	<input type="email" bind:value={data.id} placeholder="Email address"/>
 	{#if current_user_changes_id}
@@ -77,12 +78,12 @@
 	<input type="text" bind:value={data.name} placeholder="Name" />
 
 	<span />
-	<button onclick={saveUser}>
+	<button type="submit">
 		{#if user_id}
 		Update user data
 		{:else}
 		Create new user
 		{/if}
 	</button>
-</div>
+</form>
 

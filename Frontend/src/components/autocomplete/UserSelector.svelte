@@ -2,7 +2,7 @@
     import { get } from '../../lib/api.svelte';
     import AutoComplete from './Input.svelte';
 
-	let { commit = defaultCommit, input_id = null, user = $bindable(null) } = $props();
+	let { commit = defaultCommit, user = $bindable(null) } = $props();
 
     function defaultCommit(user){
     }
@@ -19,6 +19,6 @@
     }
 </script>
 
-<AutoComplete {commit} {getProposals} {display} {input_id} bind:value={user} />
+<AutoComplete {commit} {getProposals} {display} bind:value={user} />
 
 <!--<pre style="text-align: left">User:<code>{JSON.stringify(user, null, 2)}</code></pre><!-- -->

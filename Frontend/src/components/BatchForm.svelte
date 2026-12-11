@@ -37,7 +37,8 @@
 		data.id = batch_id;
 	}
 
-	async function saveBatch(ev){
+	async function onsubmit(ev){
+	    ev.preventDefault();
 		const resp = await post(batch_id ? `batch/${batch_id}` : 'batch', data);
 		if (resp.ok) onSave(await resp.json());
 	}
@@ -46,7 +47,7 @@
 </script>
 
 <style>
-	div{
+	form{
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 	}
@@ -58,7 +59,7 @@
 {#if !batch_id}
 <h1>Add batch</h1>
 {/if}
-<div>
+<form {onsubmit}>
 	<label>ID</label>
 	<input type="text" bind:value={data.id} placeholder="Batch ID"/>
 
@@ -69,12 +70,12 @@
 	<UserSelector {commit} />
 
 	<span />
-	<button onclick={saveBatch}>
+	<button type="submit">
 		{#if batch_id}
 		Update batch data
 		{:else}
 		Create new batch
 		{/if}
 	</button>
-</div>
+</form>
 

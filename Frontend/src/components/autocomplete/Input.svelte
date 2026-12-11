@@ -90,6 +90,7 @@ the methods:
 
 	function typed(ev){
 		ev.preventDefault();
+		ev.stopPropagation();
 		if (timer) clearTimeout(timer);
 		if (ev.key == 'Enter') return onEnter();
 		if (['ArrowLeft','ArrowRight'].includes(ev.key)) return;

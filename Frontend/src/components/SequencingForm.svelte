@@ -3,55 +3,60 @@
 
 	let { batch_id, aliquot_id, onSave } = $props();
 	let data = $state({
-		id: '',
-		name: '',
-		description: '',
-		responsible_person: ''
+		general : {
+			id: '',
+			name: '',
+			description: '',
+			responsible_person: ''
+		}
 	});
 	let error = $state('');
 	let saving = $state(false);
 
 	function commit(user) {
-		data.responsible_person = user.id;
+		data.general.responsible_person = user.id;
 	}
 
-	async function saveExperiment(event) {
-		event.preventDefault();
-		error = '';
-		saving = true;
-		try {
-			onSave({
-				...data,
-				batch_id,
-				aliquot_id,
-				date: new Date().toISOString()
-			});
-		} catch (err) {
-			error = `Could not save sequencing record in this browser: ${err.message}`;
-		} finally {
-			saving = false;
-		}
+	async function onsubmit(ev) {
+		ev.preventDefault();
+		// TODO
 	}
 </script>
 
+<style>
+	h3{
+		grid-column-end: span 2;
+	}
+	form{
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	label{
+		display: block;
+	}
+</style>
+
 <h2>Add sequencing record</h2>
-<form onsubmit={saveExperiment}>
-	<label for="experiment-id">Experiment ID</label>
-	<input id="experiment-id" bind:value={data.id} required />
+<form {onsubmit}>
+	<h3>General Information</h3>
+	<label>Experiment ID</label>
+	<input bind:value={data.general.id} required />
 
-	<label for="experiment-name">Name</label>
-	<input id="experiment-name" bind:value={data.name} required />
+	<label>Name</label>
+	<input bind:value={data.general.name} required />
 
-	<label for="experiment-description">Description</label>
-	<textarea id="experiment-description" bind:value={data.description}></textarea>
+	<label>Description</label>
+	<textarea bind:value={data.general.description}></textarea>
 
-	<label for="experiment-responsible-person">Responsible person</label>
-	<UserSelector input_id="experiment-responsible-person" {commit} />
+	<label>Responsible person</label>
+	<UserSelector {commit} />
 
-	{#if error}
-		<p role="alert">{error}</p>
-	{/if}
-	<button type="submit" disabled={saving || !data.responsible_person}>
-		{saving ? 'Saving…' : 'Save sequencing record'}
-	</button>
+	<h3>Sample Information</h3>
+<!-- TODO -->
+	<h3>Sequencing Strategy</h3>
+	<span />
+	<button type="submit" disabled={saving || !data.responsible_person}>{saving ? 'Saving…' : 'Save sequencing record'}</button>
 </form>
+{#if error}
+<p role="alert">{error}</p>
+{/if}
