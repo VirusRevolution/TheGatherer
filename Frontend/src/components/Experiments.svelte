@@ -5,7 +5,7 @@
     import ExperimentForm from './ExperimentForm.svelte';
     import UserDisplay from './UserDisplay.svelte';
 
-    let { aliquot } = $props();
+    let { aliquot, selected = $bindable() } = $props();
     let experiments = $state([]);
     let form = $state(false);
 
@@ -28,6 +28,10 @@
         form = false;
     }
 
+	function selectExperiment(experiment){
+	    selected = experiment;
+    }
+
     $effect(load);
 </script>
 
@@ -38,24 +42,22 @@
     <thead>
         <tr>
             <th>ID</th>
+            <th>Title</th>
             <th>Batch</th>
             <th>Aliquot</th>
-            <th>Title</th>
-            <th>Description</th>
             <th>Responsible Person</th>
             <th>Date</th>
         </tr>
     </thead>
     <tbody>
         {#each experiments as ex (ex.id)}
-        <tr>
+        <tr onclick={ev => selectExperiment(ex)} class={selected && selected.id == ex.id?'selected':''}>
             <td>{ex.id}</td>
-            <td>{ex.batch}</td>
-            <td>{ex.aliquots}</td>
-            <td>{ex.title}</td>
-            <td>{ex.description}</td>
-            <td><UserDisplay id={ex.responsible_person} /></td>
-            <td>{ex.date.replace('T',' ')}</td>
+        <td>{ex.title}</td>
+        <td>{ex.batch}</td>
+        <td>{ex.aliquots}</td>
+        <td><UserDisplay id={ex.responsible_person} /></td>
+        <td>{ex.date.replace('T',' ')}</td>
         </tr>
         {/each}
     </tbody>

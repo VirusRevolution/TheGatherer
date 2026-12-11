@@ -3,16 +3,16 @@
 	import AliquotDisplay from './AliquotDisplay.svelte';
 	import UserDisplay from './UserDisplay.svelte';
 	let { batch } = $props();
-    let selected = $state(null);
+    let aliquot = $state(null);
 
     function resetOnBatchChange(){
-		if (batch) selected = null;
+		if (batch) aliquot = null;
     }
 
 	$effect(resetOnBatchChange);
 </script>
 
-<section class="batch {selected?'slim':''}">
+<section class="batch {aliquot?'slim':''}">
     <h1>Batch {batch.id}</h1>
     <table>
         <tbody>
@@ -33,9 +33,9 @@
         </tbody>
     </table>
 
-    <Aliquots {batch} bind:selected />
+    <Aliquots {batch} bind:selected={aliquot} />
 </section>
 
-{#if selected}
-<AliquotDisplay aliquot={selected} />
+{#if aliquot}
+<AliquotDisplay {aliquot} />
 {/if}

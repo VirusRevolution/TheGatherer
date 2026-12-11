@@ -87,18 +87,25 @@ section.batches{
 	width: 100%;
 }
 section.batches.slim{
-	width: calc(12% - 3px);
+	width: calc(20% - 4px);
 	border-right: 1px solid gold;
 }
 section.batch{
-	width: calc(88% - 3px);
+	width: calc(80% - 4px);
 }
 section.batch.slim{
-	width: calc(20% - 3px);
+	width: calc(20% - 4px);
 	border-right: 1px solid gold;
 }
 section.aliquot{
-	width: calc(67% - 3px);
+	width: calc(60% - 4px);
+}
+section.aliquot.slim{
+	width: calc(20% - 4px);
+	border-right: 1px solid gold;
+}
+section.experiment{
+	width: calc(40% - 5px);
 }
 
 @media (prefers-color-scheme: light) {

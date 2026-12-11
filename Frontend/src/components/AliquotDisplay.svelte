@@ -1,13 +1,15 @@
 <script>
-	import BatchDisplay   from './BatchDisplay.svelte';
-	import Experiments    from './Experiments.svelte';
-	import Sequencing     from './Sequencing.svelte';
-	import UserDisplay    from './UserDisplay.svelte';
+	import BatchDisplay      from './BatchDisplay.svelte';
+	import Experiments       from './Experiments.svelte';
+	import ExperimentDisplay from './ExperimentDisplay.svelte';
+	import Sequencing        from './Sequencing.svelte';
+	import UserDisplay       from './UserDisplay.svelte';
 
 	let { aliquot } = $props();
+    let experiment = $state(null);
 </script>
 
-<section class="aliquot">
+<section class="aliquot {experiment?'slim':''}">
     <h1>Aliquot {aliquot.id}</h1>
 
     <table>
@@ -29,5 +31,9 @@
         </tbody>
     </table>
 
-    <Experiments {aliquot} />
+    <Experiments {aliquot} bind:selected={experiment} />
 </section>
+
+{#if experiment}
+<ExperimentDisplay {experiment} />
+{/if}
