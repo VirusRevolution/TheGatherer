@@ -20,12 +20,9 @@
 
 <style>
     header{
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
         background: black;
         text-align: center;
+        margin: 0;
     }
     a {
         padding: 10px;

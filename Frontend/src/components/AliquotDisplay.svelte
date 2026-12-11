@@ -3,26 +3,27 @@
 	import UserDisplay    from './UserDisplay.svelte';
 
 	let { aliquot } = $props();
-
 </script>
 
-<h1>Aliquot {aliquot.id}</h1>
+<section class="aliquot">
+    <h1>Aliquot {aliquot.id}</h1>
 
-<table>
-	<tbody>
-		<tr>
-			<th>ID</th>
-			<td>{aliquot.id}</td>
-		</tr>
-		<tr>
-			<th>Batch</th>
-			<td>{aliquot.batch_id}</td>
-		</tr>
-		<tr>
-			<th>Responsible person</th>
-			<td>
-				<UserDisplay id={aliquot.responsible_person} />
-			</td>
-		</tr>
-	</tbody>
-</table>
+    <table>
+        <tbody>
+            <tr>
+                <th>ID</th>
+                <td>{aliquot.id}</td>
+            </tr>
+            <tr>
+                <th>Batch</th>
+                <td>{aliquot.batch_id}</td>
+            </tr>
+            <tr>
+                <th>Responsible person</th>
+                <td>
+                    <UserDisplay id={aliquot.responsible_person} />
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>

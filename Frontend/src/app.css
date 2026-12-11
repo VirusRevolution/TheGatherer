@@ -17,10 +17,6 @@ h1{
 	text-align: center;
 }
 
-table{
-	width: 100%;
-}
-
 a {
   font-weight: 500;
   color: #646cff;
@@ -28,6 +24,10 @@ a {
 }
 a:hover {
   color: #535bf2;
+}
+
+body{
+	margin-top: 0;
 }
 
 button {
@@ -51,6 +51,39 @@ button:focus-visible {
 
 .warn{
 	color: gold;
+}
+.selected{
+	color: gold;
+}
+section{
+	display: inline-table;
+	text-align: center;
+	background: #333;
+}
+.slim tr>*:nth-child(n+3){
+	display: none;
+}
+
+section table{
+	margin: 0 auto;
+}
+
+section.batches{
+	width: 100%;
+}
+section.batches.slim{
+	width: 12%;
+	border-right: 1px solid gold;
+}
+section.batch{
+	width: 87%;
+}
+section.batch.slim{
+	width: 20%;
+	border-right: 1px solid gold;
+}
+section.aliquot{
+	width: 67%;
 }
 
 @media (prefers-color-scheme: light) {

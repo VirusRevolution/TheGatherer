@@ -80,34 +80,44 @@
 </script>
 
 <style>
-    h2{
-    	margin-bottom: 0.25rem;
+    section{
+        display: inline-block;
+        text-align: center;
+        border: 1px solid gray;
+        border-radius: 20px;
+        position: absolute;
+        width: 400px;
+        height: 220px;
+        top: calc(50% - 110px);
+        left: calc(50% - 200px);
+    }
+    button{
+        margin: 10px;
     }
 </style>
 
-<h2>Sign in</h2>
-<form {onsubmit} >
-    <label>
-        Email address
-        <input bind:value={email} type="email" {disabled} required/>
-    </label>
-    <button {disabled}>Send sign-in link</button>
-</form>
+<section>
+    <h2>Sign in</h2>
+    <form {onsubmit} >
+        <input bind:value={email} type="email" {disabled} required placeholder="Email address"/><br/>
+        <button {disabled}>Send sign-in link</button>
+    </form>
 
-{#if status == 'processing'}
-<span>Checking session validity…</span>
-{:else if status == 'email_sent' }
-<span>One time password sent. Please check your mail at {email}</span>
-{:else if status == 'email_failed' }
-<span>Failed to send email to {email}!</span>
-{:else if status == 'user_failed' }
-<span>Failed to load user.</span>
-{:else if status == 'logged_out'}
-<span>You are not logged in.</span>
-{:else if status == 'no_server'}
-<span>Unable to reach backend.</span>
-{:else if status == 'validation_failed'}
-<span>Unknown or invalid one-time password!</span>
-{:else}
-<span>{status}</span>
-{/if}
+    {#if status == 'processing'}
+    <span>Checking session validity…</span>
+    {:else if status == 'email_sent' }
+    <span>One time password sent. Please check your mail at {email}</span>
+    {:else if status == 'email_failed' }
+    <span>Failed to send email to {email}!</span>
+    {:else if status == 'user_failed' }
+    <span>Failed to load user.</span>
+    {:else if status == 'logged_out'}
+    <span>You are not logged in.</span>
+    {:else if status == 'no_server'}
+    <span>Unable to reach backend.</span>
+    {:else if status == 'validation_failed'}
+    <span>Unknown or invalid one-time password!</span>
+    {:else}
+    <span>{status}</span>
+    {/if}
+</section>

@@ -72,41 +72,43 @@
     onMount(loadBatches);
 </script>
 
-<h1>Batches</h1>
-{#if user.is_admin}
-{#if show_batch_form}
-<Overlay on_close={hideBatchForm}>
-    <BatchForm {onSave} />
-</Overlay>
-{:else}
-<button onclick={showBatchForm}>Add Batch</button>
-{/if}
-{/if}
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Virus</th>
-            <th>Responsible person</th>
-            <th>Created at</th>
-        </tr>
-    </thead>
-    <tbody>
-    {#each batches as batch(batch.id)}
-        <tr onclick={ev => selectBatch(batch)}>
-            <td>{batch.id}</td>
-            <td>{batch.virus}</td>
-            <td>
-                <UserDisplay id={batch.responsible_person} />
-            </td>
-            <td>{batch.creation_time.replace('T', ' ')}</td>
-        </tr>
-    {/each}
-    </tbody>
-</table>
+<section class="batches {selected_batch?'slim':''}">
+    <h1>Batches</h1>
+    {#if user.is_admin}
+    {#if show_batch_form}
+    <Overlay on_close={hideBatchForm}>
+        <BatchForm {onSave} />
+    </Overlay>
+    {:else}
+    <button onclick={showBatchForm}>Add Batch</button>
+    {/if}
+    {/if}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Virus</th>
+                <th>Responsible person</th>
+                <th>Created at</th>
+            </tr>
+        </thead>
+        <tbody>
+        {#each batches as batch(batch.id)}
+            <tr onclick={ev => selectBatch(batch)} class={selected_batch && batch.id == selected_batch.id?'selected':''}>
+                <td>{batch.id}</td>
+                <td>{batch.virus}</td>
+                <td>
+                    <UserDisplay id={batch.responsible_person} />
+                </td>
+                <td>{batch.creation_time.replace('T', ' ')}</td>
+            </tr>
+        {/each}
+        </tbody>
+    </table>
+</section>
 
 {#if selected_batch}
-    <BatchDisplay batch={selected_batch} />
+<BatchDisplay batch={selected_batch} />
 {/if}
 
 <!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->

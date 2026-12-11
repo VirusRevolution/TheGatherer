@@ -2,17 +2,15 @@
 	import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
-    import AliquotDisplay from './AliquotDisplay.svelte';
     import AliquotForm    from './AliquotForm.svelte';
     import Autocomplete   from './autocomplete/Input.svelte';
     import Overlay        from './Overlay.svelte';
     import UserDisplay    from './UserDisplay.svelte';
     import UserSelector   from './autocomplete/UserSelector.svelte';
 
-    let { batch } = $props();
+    let { batch, selected = $bindable() } = $props();
     let aliquots = $state([]);
     let show_aliquot_form = $state(false);
-    let selected_aliquot = $state(null);
 
 	let new_aliquot = $state({
 		id : "",
@@ -40,7 +38,7 @@
     }
 
     function on_close(ev){
-        selected_aliquot = null;
+        selected = null;
     }
 
     function onSave(aliquot){
@@ -50,24 +48,15 @@
     }
 
     function selectAliquot(aliquot){
-	    selected_aliquot = aliquot;
+	    selected = aliquot;
     }
 
     function showAliquotForm(ev){
-	show_aliquot_form = true;
+		show_aliquot_form = true;
     }
 
     $effect(loadAliquots);
 </script>
-
-<style>
-	table{
-		float:right;
-	}
-	h2{
-		margin: 0;
-	}
-</style>
 
 <h2>Aliquots</h2>
 {#if user.is_admin}
@@ -89,7 +78,7 @@
 	</thead>
 	<tbody>
 	    {#each aliquots as aliquot, i}
-	    <tr onclick={ev => selectAliquot(aliquot)}>
+	    <tr onclick={ev => selectAliquot(aliquot)} class={selected && selected.id == aliquot.id?'selected':''}>
 			<td>{aliquot.id}</td>
 			<td>
 				<UserDisplay id={aliquot.responsible_person} />
@@ -99,9 +88,3 @@
 		{/each}
 	</tbody>
 </table>
-
-{#if selected_aliquot}
-<Overlay {on_close} >
-	<AliquotDisplay aliquot={selected_aliquot} />
-</Overlay>
-{/if}
