@@ -20,7 +20,7 @@ class TopLevelMixin(TopLevelDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_ALIQUOTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
-                {BATCH_ID_COLUMN},
+                {BATCH_REF},
                 {CREATION_TIME_COLUMN} ,
                 {RESPONSIBLE_COLUMN}
             );"""
