@@ -9,4 +9,13 @@
 	}
 </script>
 
+<style>
+    section{
+        width: 500px;
+        margin-left: calc(50% - 250px);
+    }
+</style>
+
+<section>
 <UserForm user_id={user.id} {onSave} />
+</section>

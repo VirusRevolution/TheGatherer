@@ -32,34 +32,42 @@
     onMount(load);
 </script>
 
-<h1>People</h1>
-{#if user.is_admin}
-{#if show_user_form}
-<Overlay on_close={hideUserForm}>
-    <UserForm {onSave} />
-</Overlay>
-{:else}
-<button onclick={showUserForm}>Add User</button>
-{/if}
-{/if}
+<style>
+    section{
+        width: 100%;
+    }
+</style>
 
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>ID (email)</th>
-            <th>Projects</th>
-            <th>Admin</th>
-        </tr>
-    </thead>
-    <tbody>
-        {#each users as user,i}
-        <tr>
-            <td>{user.name}</td>
-            <td>{user.id}</td>
-            <td>[]</td>
-            <td>{user.is_admin?'✓':'⨯'}</td>
-        </tr>
-        {/each}
-    </tbody>
-</table>
+<section>
+    <h1>People</h1>
+    {#if user.is_admin}
+    {#if show_user_form}
+    <Overlay on_close={hideUserForm}>
+        <UserForm {onSave} />
+    </Overlay>
+    {:else}
+    <button onclick={showUserForm}>Add User</button>
+    {/if}
+    {/if}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>ID (email)</th>
+                <th>Projects</th>
+                <th>Admin</th>
+            </tr>
+        </thead>
+        <tbody>
+            {#each users as user,i}
+            <tr>
+                <td>{user.name}</td>
+                <td>{user.id}</td>
+                <td>[]</td>
+                <td>{user.is_admin?'✓':'⨯'}</td>
+            </tr>
+            {/each}
+        </tbody>
+    </table>
+</section>
