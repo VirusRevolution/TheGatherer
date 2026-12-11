@@ -4,6 +4,12 @@
 	import UserDisplay from './UserDisplay.svelte';
 	let { batch } = $props();
     let selected = $state(null);
+
+    function resetOnBatchChange(){
+		if (batch) selected = null;
+    }
+
+	$effect(resetOnBatchChange);
 </script>
 
 <section class="batch {selected?'slim':''}">
