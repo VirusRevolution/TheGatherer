@@ -12,6 +12,12 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+html{
+	height: 100%;
+}
+body{
+	min-height: 100vh;
+}
 
 h1{
 	text-align: center;
@@ -48,7 +54,13 @@ button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
+footer{
+	position: sticky;
+	bottom: 0;
+	background: black;
+	text-align: right;
 
+}
 .warn{
 	color: gold;
 }

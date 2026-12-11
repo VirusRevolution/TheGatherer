@@ -4,6 +4,7 @@
 
     import Batches  from './routes/Batches.svelte';
     import Hello    from './components/Hello.svelte';
+    import Footer   from './components/Footer.svelte';
     import Login    from './components/Login.svelte';
     import NavBar   from './components/NavBar.svelte';
     import People   from './routes/People.svelte';
@@ -16,15 +17,15 @@
 <Login />
 {:else}
     <NavBar />
-<main>
-    <Route path="/batches"  component={Batches} />
-    <Route path="/people"   component={People} />
-    <Route path="/profile"  component={Profile} />
-    <Route path="/projects" component={Projects} />
-    <Route                  component={Hello} />
+    <main>
+        <Route path="/batches"  component={Batches} />
+        <Route path="/people"   component={People} />
+        <Route path="/profile"  component={Profile} />
+        <Route path="/projects" component={Projects} />
+        <Route                  component={Hello} />
 
-    <a href="https://github.com/VirusRevolution/TheGatherer">GitHub repository</a>
-</main>
+    </main>
+    <Footer />
 {/if}
 </Router>
 
