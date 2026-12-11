@@ -9,24 +9,14 @@ class SequencingDB:
     def create_sequencing_experiment(self, experiment: SequencingExperiment) -> None:
         not_implemented()
 
-    def get_sequencing_experiment(
-        self, experiment_id: str
-    ) -> SequencingExperiment | None:
+    def get_sequencing_experiment(self, experiment_id: str) -> SequencingExperiment | None:
         not_implemented()
 
-    def list_sequencing_experiments(
-        self, responsible_person: UserId | None = None
-    ) -> list[SequencingExperiment]:
+    def list_sequencing_experiments(self, responsible_person: UserId | None = None) -> list[SequencingExperiment]:
         not_implemented()
 
-    def update_sequencing_experiment(
-        self,
-        experiment: SequencingExperiment,
-        responsible_person: UserId | None = None,
-    ) -> None:
+    def update_sequencing_experiment(self, experiment: SequencingExperiment, responsible_person: UserId | None = None) -> None:
         not_implemented()
 
-    def delete_sequencing_experiment(
-        self, experiment_id: str, responsible_person: UserId | None = None
-    ) -> None:
+    def delete_sequencing_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
         not_implemented()

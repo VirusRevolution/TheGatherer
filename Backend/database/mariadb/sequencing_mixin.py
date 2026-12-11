@@ -115,15 +115,11 @@ class SequencingMixin(SequencingDB):
             self.connection.rollback()
             raise
 
-    def get_sequencing_experiment(
-        self, experiment_id: str
-    ) -> SequencingExperiment | None:
+    def get_sequencing_experiment(self, experiment_id: str) -> SequencingExperiment | None:
         with self.connection.cursor(cursor=DictCursor) as cursor:
             return self._load_sequencing_experiment(cursor, experiment_id)
 
-    def list_sequencing_experiments(
-        self, responsible_person: UserId | None = None
-    ) -> list[SequencingExperiment]:
+    def list_sequencing_experiments(self, responsible_person: UserId | None = None) -> list[SequencingExperiment]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT {ID} FROM {TABLE_SEQUENCING_EXPERIMENTS}"
             params = ()
@@ -146,11 +142,7 @@ class SequencingMixin(SequencingDB):
                 experiments.append(experiment)
             return experiments
 
-    def update_sequencing_experiment(
-        self,
-        experiment: SequencingExperiment,
-        responsible_person: UserId | None = None,
-    ) -> None:
+    def update_sequencing_experiment(self, experiment: SequencingExperiment, responsible_person: UserId | None = None) -> None:
         general = experiment.general
         try:
             with self.connection.cursor() as cursor:
@@ -193,9 +185,7 @@ class SequencingMixin(SequencingDB):
             self.connection.rollback()
             raise
 
-    def delete_sequencing_experiment(
-        self, experiment_id: str, responsible_person: UserId | None = None
-    ) -> None:
+    def delete_sequencing_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
         try:
             with self.connection.cursor() as cursor:
                 query = f"DELETE FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s"
@@ -213,9 +203,7 @@ class SequencingMixin(SequencingDB):
             self.connection.rollback()
             raise
 
-    def _insert_experiment_details(
-        self, cursor, experiment: SequencingExperiment
-    ) -> None:
+    def _insert_experiment_details(self, cursor, experiment: SequencingExperiment) -> None:
         experiment_id = experiment.general.id
         preparation = experiment.preparation
         strategy = experiment.strategy
@@ -311,9 +299,7 @@ class SequencingMixin(SequencingDB):
                 (experiment_id,),
             )
 
-    def _load_sequencing_experiment(
-        self, cursor, experiment_id: str
-    ) -> SequencingExperiment | None:
+    def _load_sequencing_experiment(self, cursor, experiment_id: str) -> SequencingExperiment | None:
         cursor.execute(
             f"SELECT * FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s",
             (experiment_id,),
