@@ -108,10 +108,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
     def list_infection_batches(self, batch_id: str) -> list[InfectionBatch]:
         with self.connection.cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s ORDER BY {BATCH_NUMBER}",
-                (batch_id,),
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s ORDER BY {BATCH_NUMBER}",(batch_id,),)
             return [self._infection_batch_from_row(row) for row in cursor.fetchall()]
 
     def create_infection_batch(self, batch: InfectionBatch) -> InfectionBatch:
@@ -121,10 +118,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         try:
             with self.connection.cursor(cursor=DictCursor) as cursor:
                 cursor.execute(f"INSERT INTO {TABLE_INFECTION_BATCHES} ({columns}) VALUES ({values})", data)
-                cursor.execute(
-                    f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_NUMBER} = %s",
-                    (batch.batch_number,),
-                )
+                cursor.execute(f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_NUMBER} = %s",(batch.batch_number,),)
                 created = self._infection_batch_from_row(cursor.fetchone())
             self.connection.commit()
             return created
@@ -145,12 +139,8 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
     def _insert_infection_experiment_details(self, cursor, experiment: InfectionExperimentWrite) -> None:
         experiment_id = experiment.general.id
-        for table, records in (
-            (TABLE_INFECTION_SAMPLES, experiment.samples),
-            (TABLE_INFECTION_SAMPLE_FILES, experiment.sample_files),
-        ):
-            if not records:
-                continue
+        for table, records in ((TABLE_INFECTION_SAMPLES, experiment.samples),(TABLE_INFECTION_SAMPLE_FILES, experiment.sample_files),):
+            if not records: continue
             rows = [record.model_dump() | {"experiment_id": experiment_id} for record in records]
 
             columns = ", ".join(rows[0])
@@ -183,10 +173,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
     def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
         with self.connection.cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_INFECTION_EXPERIMENTS} WHERE {ID} = %s",
-                (experiment_id,),
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_INFECTION_EXPERIMENTS} WHERE {ID} = %s",(experiment_id,),)
             general = cursor.fetchone()
             if general is not None:
                 return self._load_infection_experiment(cursor, general)
@@ -204,10 +191,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
     def _load_infection_experiment(self, cursor, general: dict) -> InfectionExperiment:
         params = (general[ID],)
-        cursor.execute(
-            f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s ORDER BY sample_row_id",
-            params,
-        )
+        cursor.execute(f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s ORDER BY sample_row_id", params,)
         samples = [SampleInformation.model_validate(row) for row in cursor.fetchall()]
         cursor.execute(
             f"""
@@ -235,18 +219,12 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         general = experiment.general
         try:
             with self.connection.cursor() as cursor:
-                query = (
-                    f"SELECT 1 FROM {TABLE_INFECTION_EXPERIMENTS} "
-                    f"WHERE {ID} = %s"
-                )
+                query = (f"SELECT 1 FROM {TABLE_INFECTION_EXPERIMENTS} " f"WHERE {ID} = %s")
                 params = (general.id,)
                 if responsible_person is not None:
                     query += " AND responsible_person = %s"
                     params += (responsible_person,)
-                cursor.execute(
-                    query + " FOR UPDATE",
-                    params,
-                )
+                cursor.execute(query + " FOR UPDATE", params,)
                 if cursor.fetchone() is None:
                     raise LookupError(f"Infection experiment {general.id!r} does not exist")
 
@@ -257,22 +235,10 @@ class InfectionExperimentMixin(InfectionExperimentDB):
                         responsible_person = %s, {DATE} = %s
                     WHERE {ID} = %s
                     """,
-                    (
-                        general.title,
-                        general.description,
-                        general.responsible_person,
-                        general.date,
-                        general.id,
-                    ),
+                    (general.title, general.description, general.responsible_person, general.date, general.id,),
                 )
-                cursor.execute(
-                    f"DELETE FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s",
-                    (general.id,),
-                )
-                cursor.execute(
-                    f"DELETE FROM {TABLE_INFECTION_SAMPLE_FILES} WHERE experiment_id = %s",
-                    (general.id,),
-                )
+                cursor.execute(f"DELETE FROM {TABLE_INFECTION_SAMPLES} WHERE experiment_id = %s",(general.id,),)
+                cursor.execute(f"DELETE FROM {TABLE_INFECTION_SAMPLE_FILES} WHERE experiment_id = %s",(general.id,),)
                 self._insert_infection_experiment_details(cursor, experiment)
             self.connection.commit()
         except Exception:
