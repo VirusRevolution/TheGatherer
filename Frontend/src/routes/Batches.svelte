@@ -106,9 +106,7 @@
 </table>
 
 {#if selected_batch}
-<Overlay {on_close} >
     <BatchDisplay batch={selected_batch} />
-</Overlay>
 {/if}
 
 <!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->

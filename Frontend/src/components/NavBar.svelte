@@ -20,15 +20,18 @@
 
 <style>
     header{
-        position: sticky;
+        position: fixed;
         top: 0;
+        left: 0;
+        right: 0;
         background: black;
-    }
-    nav{
-    	display: inline;
+        text-align: center;
     }
     a {
-        margin: 0 5px;
+        padding: 10px;
+    }
+    nav{
+        display: inline;
     }
 </style>
 

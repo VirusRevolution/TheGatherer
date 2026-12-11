@@ -11,6 +11,16 @@
     import Projects from './routes/Projects.svelte';
 </script>
 
+<style>
+    main{
+        position: fixed;
+        top: 50px;
+        bottom: 0;
+        left: 0;
+        right: 0;
+    }
+</style>
+
 <Router>
 {#if !user.name}
 <Login />
