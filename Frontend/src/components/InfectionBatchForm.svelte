@@ -40,16 +40,14 @@
 	}
 </script>
 
-<h2>Add infection batch</h2>
+<h2>Add infection batch details</h2>
 <form onsubmit={saveBatch}>
 	<span>Batch</span><span>{batch.id}</span>
-	<label for="infection-batch-number">Infection batch number</label>
-	<input id="infection-batch-number" name="batch_number" maxlength="255" required />
 	{#each fields as [name, label, type, step] (name)}
 		<label for={name}>{label}</label>
 		<input id={name} {name} type={type ?? 'text'} {step} />
 	{/each}
-	<span></span><button disabled={saving}>Create infection batch</button>
+	<span></span><button disabled={saving}>Save batch details</button>
 	{#if error}<p class="warn" role="alert">{error}</p>{/if}
 </form>
 

@@ -45,6 +45,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_EXPERIMENTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
+                aliquot_id VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
                 title VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT NOT NULL,
                 {RESPONSIBLE_COLUMN},
@@ -59,6 +60,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_SAMPLES} (
                 sample_row_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                aliquot_id VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
                 experiment_id VARCHAR(64) NOT NULL REFERENCES {TABLE_INFECTION_EXPERIMENTS}({ID}) ON DELETE CASCADE,
                 batch_id VARCHAR(255) NOT NULL REFERENCES {TABLE_INFECTION_BATCHES}({BATCH_NUMBER}),
                 sample_code VARCHAR(255) NOT NULL,
@@ -131,7 +133,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             raise
 
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
-        sql = f"INSERT INTO {TABLE_INFECTION_EXPERIMENTS} ({ID}, title, {DESCRIPTION}, responsible_person, {DATE}) VALUES (%(id)s, %(title)s, %(description)s, %(responsible_person)s, %(date)s)"
+        sql = f"INSERT INTO {TABLE_INFECTION_EXPERIMENTS} ({ID}, title, {DESCRIPTION}, responsible_person, {DATE}, aliquot_id) VALUES (%(id)s, %(title)s, %(description)s, %(responsible_person)s, %(date)s, %(aliquot_id)s)"
         try:
             with self.connection.cursor() as cursor:
                 cursor.execute(sql, experiment.general.model_dump())
@@ -155,6 +157,29 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             values = ", ".join(f"%({column})s" for column in rows[0])
             sql = f"INSERT INTO {table} ({columns}) VALUES ({values})"
             cursor.executemany(sql, rows)
+
+    def add_infection_sample(self, experiment_id: str, sample: SampleInformation, owner: UserId | None) -> bool:
+        data = sample.model_dump()
+        columns = ", ".join(data)
+        values = ", ".join(f"%({column})s" for column in data)
+        try:
+            with self.connection.cursor() as cursor:
+                cursor.execute(f"""
+                    INSERT INTO {TABLE_INFECTION_SAMPLES} (experiment_id, {columns})
+                    SELECT e.id, {values}
+                    FROM {TABLE_INFECTION_EXPERIMENTS} AS e
+                    JOIN {TABLE_ALIQUOTS} AS a ON a.id = %(aliquot_id)s
+                    JOIN {TABLE_INFECTION_BATCHES} AS b ON b.batch_number = %(batch_id)s
+                        AND b.batch_id = a.batch_id
+                    WHERE e.id = %(experiment_id)s
+                        AND (%(owner)s IS NULL OR e.responsible_person = %(owner)s)
+                """, data | {"experiment_id": experiment_id, "owner": owner})
+                inserted = cursor.rowcount == 1
+            self.connection.commit()
+            return inserted
+        except Exception:
+            self.connection.rollback()
+            raise
 
     def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
         with self.connection.cursor(cursor=DictCursor) as cursor:

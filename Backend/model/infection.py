@@ -10,11 +10,10 @@ class GeneralInformation(BaseModel):
     description: str
     responsible_person: UserId
     date: CreationTime
+    aliquot_id: str | None = None
 
 
-class InfectionBatch(BaseModel):
-    batch_number: str
-    batch_id: str | None = None
+class InfectionBatchDetails(BaseModel):
     batch_prep_date: datetime | None = None
     cell_culture_passage: str | None = None
     material_type: str | None = None
@@ -30,10 +29,15 @@ class InfectionBatch(BaseModel):
     identity_methods: str | None = None
     notes: str | None = None
 
+class InfectionBatch(InfectionBatchDetails):
+    batch_number: str
+    batch_id: str | None = None
+
 
 class SampleInformation(BaseModel):
     sample_code: str
     batch_id: str = Field(description="batch_number of the infection batch")
+    aliquot_id: str | None = None
     virus_name: str
     virus_strain: str | None = None
     virus_species: str | None = None

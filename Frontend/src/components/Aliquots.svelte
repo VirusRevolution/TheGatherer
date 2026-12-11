@@ -102,6 +102,6 @@
 
 {#if selected_aliquot}
 <Overlay {on_close} >
-	<AliquotDisplay aliquot={selected_aliquot} />
+	<AliquotDisplay {batch} aliquot={selected_aliquot} />
 </Overlay>
 {/if}
