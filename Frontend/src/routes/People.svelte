@@ -10,7 +10,7 @@
     let users = $state([]);
     let show_user_form = $state(false);
 
-	function hideUserForm(ev){
+	function overlayClosed(ev){
 		show_user_form = false;
 	}
 
@@ -42,7 +42,7 @@
     <h1>People</h1>
     {#if user.is_admin}
     {#if show_user_form}
-    <Overlay on_close={hideUserForm}>
+    <Overlay {overlayClosed}>
         <UserForm {onSave} />
     </Overlay>
     {:else}

@@ -1,8 +1,9 @@
 from constants.misc         import GET, POST
 from database.top_level_api import TopLevelDB
 from fastapi                import APIRouter, Depends, HTTPException, status
-from model.requests         import NewAliquotRequest, NewBatchRequest
-from model.user             import SessionData, User
+from model.base             import AliquotId, BatchId
+from model.user             import SessionData
+from model.top_levels       import Batch, Aliquot, Experiment
 from session.manager        import SessionManager
 from typing                 import Annotated
 
@@ -14,24 +15,36 @@ class BatchApi(APIRouter):
         super().__init__()
         self._top_levels = top_levels
 
-        async def add_new_aliquot(batch_id: str, request: NewAliquotRequest, session: Annotated[SessionData, Depends(session_manager)]):
+        async def add_new_aliquot(batch_id: BatchId, aliquot: Aliquot, session: Annotated[SessionData, Depends(session_manager)]):
             if not session.user.is_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create aliquots.")
-            return self._top_levels.add_aliquot(batch_id, request)
+            if aliquot.batch != batch_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mismatch between batch id in request path and data!")
+            return self._top_levels.add_aliquot(aliquot)
 
-        async def add_new_batch(session: Annotated[SessionData, Depends(session_manager)], request: NewBatchRequest):
+        async def add_new_batch(batch: Batch, session: Annotated[SessionData, Depends(session_manager)]):
             if not session.user.is_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
-            return self._top_levels.add_batch(request)
+            return self._top_levels.add_batch(batch)
+
+        async def add_new_experiment(batch_id: BatchId, experiment: Experiment, session: Annotated[SessionData, Depends(session_manager)]):
+            if not session.user.is_admin:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
+            if experiment.batch != batch_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mismatch between batch id in request path and data!")
+            return self._top_levels.add_experiment(experiment)
 
         async def get_batch(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.get_batch(batch_id)
 
-        async def list_aliquots(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]):
+        async def list_aliquots(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_aliquots(batch_id)
 
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_batches()
+
+        async def list_experiments(batch_id: BatchId, aliquot_id: AliquotId, session: Annotated[SessionData, Depends(session_manager)]):
+            return self._top_levels.list_experiments(batch_id, aliquot_id)
 
         async def search_virus(key: str, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.search_virus(key)
@@ -43,3 +56,5 @@ class BatchApi(APIRouter):
         self.add_api_route("/virus/{key}", search_virus, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", list_aliquots, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", add_new_aliquot, methods=[POST])
+        self.add_api_route("/{batch_id}/aliquot/{aliquot_id}/experiments", list_experiments, methods=[GET])
+        self.add_api_route("/{batch_id}/experiments", add_new_experiment, methods=[POST])

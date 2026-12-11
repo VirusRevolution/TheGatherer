@@ -32,7 +32,7 @@
 		error = '';
 	}
 
-	function onClose() {
+	function overlayClosed() {
 		show_form = false;
 	}
 
@@ -72,7 +72,7 @@
 <button onclick={() => show_form = true}>Add sequencing record</button>
 
 {#if show_form}
-	<Overlay on_close={onClose}>
+	<Overlay {overlayClosed}>
 		<SequencingForm
 			batch_id={aliquot.batch_id}
 			aliquot_id={aliquot.id}

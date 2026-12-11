@@ -75,6 +75,11 @@ the methods:
 		reset();
 	}
 
+    function onkeydown(ev){
+    	if (ev.key == 'Enter') ev.preventDefault();
+    }
+
+
     function reset(){
         if (timer) clearTimeout(timer);
         proposals.options = [];
@@ -87,6 +92,7 @@ the methods:
         if (proposals.selected < 0) proposals.selected = proposals.options.length -1;
         if (proposals.selected > proposals.options.length - 1) proposals.selected = 0;
     }
+
 
 	function typed(ev){
 		ev.preventDefault();
@@ -129,7 +135,7 @@ the methods:
 </style>
 
 <section>
-	<input bind:this={input} type="text" id={input_id} {placeholder} bind:value={input_value} onkeyup={typed} {onfocusout} />
+	<input bind:this={input} type="text" id={input_id} {placeholder} bind:value={input_value} onkeyup={typed} {onkeydown} {onfocusout} />
 	{#if proposals.options.length > 0}
 	<div>
 		<ul>

@@ -30,6 +30,4 @@
     </table>
 
     <Experiments {aliquot} />
-
-    <Sequencing {aliquot} />
 </section>

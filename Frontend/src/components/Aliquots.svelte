@@ -37,7 +37,7 @@
 	// TODO: error handling
     }
 
-    function on_close(ev){
+    function overlayClosed(ev){
         selected = null;
     }
 
@@ -61,7 +61,7 @@
 <h2>Aliquots</h2>
 {#if user.is_admin}
 {#if show_aliquot_form}
-<Overlay on_close={hideAliquotForm}>
+<Overlay {overlayClosed}>
 	<AliquotForm {batch} {onSave} />
 </Overlay>
 {:else}

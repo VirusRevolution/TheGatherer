@@ -1,5 +1,5 @@
 <script>
-    let { on_close = ev => {} } = $props();
+    let { overlayClosed = ev => {} } = $props();
 
     function ignore(ev){
         ev.stopPropagation();
@@ -7,7 +7,7 @@
     }
     function onclick(ev){
         ev.stopPropagation();
-        on_close(ev);
+        overlayClosed(ev);
         return false;
     }
 </script>

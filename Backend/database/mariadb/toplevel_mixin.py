@@ -1,10 +1,10 @@
 from database.constants     import *
 from database.top_level_api import TopLevelDB
 from logging                import getLogger
+from model.base             import AliquotId, BatchId, ExperimentId
 from model.errors           import MissingUserException
-from model.requests         import NewBatchRequest
-from model.top_levels       import Aliquot, Batch
-from model.user             import User, SessionData
+from model.top_levels       import Aliquot, Batch, Experiment
+from model.user             import User
 from pymysql.cursors        import DictCursor
 
 LOG            = getLogger("MariaDB/TopLevel")
@@ -48,7 +48,8 @@ class TopLevelMixin(TopLevelDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENTS} (
                 {ID} VARCHAR(64) PRIMARY KEY,
-                {NAME} VARCHAR(255) NOT NULL,
+                {BATCH_REF},
+                {TITLE} VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT,
                 {RESPONSIBLE_REF},
                 {DATE} TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -63,23 +64,24 @@ class TopLevelMixin(TopLevelDB):
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
                 {EXPERIMENT_REF},
-                {ALIQUOT} VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
+                {ALIQUOT_REF},
                 PRIMARY KEY ({EXPERIMENT_ID}, {ALIQUOT})
             );"""
             cursor.execute(sql)
             connection.commit()
         LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
 
-    def add_aliquot(self, batch_id: str, aliquot: NewAliquotRequest) -> Aliquot:
+    def add_aliquot(self, aliquot: Aliquot) -> Aliquot:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"INSERT INTO {TABLE_ALIQUOTS} ({ID}, {BATCH_ID}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (aliquot.id, batch_id, aliquot.responsible_person))
-            cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s AND {ID} = %s", (batch_id, aliquot.id))
-            creation_time = cursor.fetchone()[CREATION_TIME]
-            return Aliquot(id=aliquot.id, batch_id=batch_id, creation_time=creation_time, responsible_person=aliquot.responsible_person)
+            cursor.execute(f"INSERT INTO {TABLE_ALIQUOTS} ({ID}, {BATCH_ID}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (aliquot.id, aliquot.batch, aliquot.responsible_person))
+            connection.commit()
+            cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s AND {ID} = %s", (aliquot.batch, aliquot.id))
+            aliquot.creation_time = cursor.fetchone()[CREATION_TIME]
+            return aliquot
 
 
-    def add_batch(self, batch: NewBatchRequest) -> Batch:
+    def add_batch(self, batch: Batch) -> Batch:
         responsible_user: User = self.get_user(batch.responsible_person)
         if responsible_user is None:
             raise MissingUserException(batch.responsible_person)
@@ -89,26 +91,43 @@ class TopLevelMixin(TopLevelDB):
             cursor.execute(f"INSERT INTO {TABLE_BATCHES} ({ID}, {VIRUS}, {RESPONSIBLE}) VALUES (%s, %s, %s)", (batch.id, batch.virus, batch.responsible_person))
             connection.commit()
             cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_BATCHES} WHERE {ID} = %s", (batch.id,))
-            creation_time = cursor.fetchone()[CREATION_TIME]
-            saved_batch = Batch(id=batch.id, virus=batch.virus, creation_time=creation_time, responsible_person=batch.responsible_person)
-            return saved_batch
+            batch.creation_time = cursor.fetchone()[CREATION_TIME]
+            return batch
 
-    def get_batch(self, batch_id: str) -> Batch | None:
+    def add_experiment(self, experiment: Experiment) -> Experiment:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"INSERT INTO {TABLE_EXPERIMENTS} ({ID}, {BATCH_ID}, {TITLE}, {DESCRIPTION}, {RESPONSIBLE}) VALUES (%s, %s, %s, %s, %s)", (experiment.id, experiment.batch, experiment.title, experiment.description, experiment.responsible_person))
+            connection.commit()
+            cursor.execute(f"SELECT {DATE} FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s", (experiment.id,))
+            experiment.date = cursor.fetchone()[DATE]
+
+            self.link_experiment(experiment.id, experiment.aliquots)
+
+            return experiment
+
+    def get_batch(self, batch_id: BatchId) -> Batch | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES} WHERE {ID} = %s"
             cursor.execute(query, (batch_id,))
             return self._row_to_batch(cursor.fetchone())
 
+    def link_experiment(self, experiment: ExperimentId, aliquots: list[AliquotId]):
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            for aliquot in aliquots:
+                cursor.execute(f"INSERT IGNORE INTO {TABLE_EXPERIMENT_ALIQUOTS} ({EXPERIMENT_ID}, {ALIQUOT}) VALUES (%s, %s)", (experiment, aliquot))
+            connection.commit()
 
-    def list_aliquots(self, batch_id: str) -> list[Aliquot]:
+    def list_aliquots(self, batch_id: BatchId) -> list[Aliquot]:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_ALIQUOTS} WHERE {BATCH_ID} = %s"
             cursor.execute(query, (batch_id,))
             list = []
             for row in cursor.fetchall():
-                aliquot = Aliquot(id=row[ID], batch_id=row[BATCH_ID], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
+                aliquot = Aliquot(id=row[ID], batch=row[BATCH_ID], responsible_person=row[RESPONSIBLE], creation_time=row[CREATION_TIME])
                 list.append(aliquot)
             return list
 
@@ -122,6 +141,18 @@ class TopLevelMixin(TopLevelDB):
                 list.append(self._row_to_batch(row))
             return list
 
+    def list_experiments(self, batch_id: BatchId, aliquot_id: AliquotId) -> list[Experiment]:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            query = f"""SELECT * FROM {TABLE_EXPERIMENTS}
+                            LEFT JOIN {TABLE_EXPERIMENT_ALIQUOTS} ON {TABLE_EXPERIMENTS}.{ID} = {TABLE_EXPERIMENT_ALIQUOTS}.{EXPERIMENT_ID}
+                        WHERE {BATCH_ID} = %s AND {ALIQUOT} = %s"""
+            cursor.execute(query, (batch_id, aliquot_id))
+            list = []
+            for row in cursor.fetchall():
+                list.append(self._row_to_experiment(row))
+
+            return list
 
     def search_virus(self, key: str) -> list[str]:
         connection = self.connection()
@@ -136,3 +167,6 @@ class TopLevelMixin(TopLevelDB):
 
     def _row_to_batch(self, row) -> User:
         return Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
+
+    def _row_to_experiment(self, row) -> Experiment:
+        return Experiment(id=row[ID], batch=row[BATCH_ID], title=row[TITLE], description=row[DESCRIPTION], responsible_person=row[RESPONSIBLE], date=row[DATE], aliquots=[row[ALIQUOT]])

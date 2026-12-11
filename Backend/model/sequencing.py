@@ -1,4 +1,5 @@
 import re
+from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -10,7 +11,7 @@ class GeneralInformation(BaseModel):
     title: str
     description: str
     responsible_person: UserId
-    date: CreationTime
+    date: CreationTime | None = None
 
 
 class SamplePreparation(BaseModel):

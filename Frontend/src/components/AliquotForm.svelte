@@ -17,7 +17,7 @@
 
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
-	let data = $state({});
+	let data = $state({ batch : batch.id });
 
 	function commit(user){
 		data.responsible_person = user.id;
@@ -37,7 +37,8 @@
 		data.id = aliquot_id;
 	}
 
-	async function saveAliquot(ev){
+	async function onsubmit(ev){
+	    ev.preventDefault();
 		const url = `batch/${batch.id}/aliquots` + (aliquot_id ? '/'+aliquot_id : '');
 		const resp = await post(url, data);
 		if (resp.ok) onSave(await resp.json());
@@ -47,7 +48,7 @@
 </script>
 
 <style>
-	div{
+	form{
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 	}
@@ -59,9 +60,9 @@
 {#if !aliquot_id}
 <h1>Add aliquot</h1>
 {/if}
-<div>
+<form {onsubmit}>
 	<label>Batch</label>
-	<span>{batch.id}</span>
+	<span>{data.batch}</span>
 
 	<label>ID</label>
 	<input type="text" bind:value={data.id} placeholder="Aliquot ID"/>
@@ -70,12 +71,12 @@
 	<UserSelector {commit}/>
 
 	<span/>
-	<button onclick={saveAliquot}>
+	<button type="submit">
 		{#if aliquot_id}
 		Update aliquot data
 		{:else}
 		Create new aliquot
 		{/if}
 	</button>
-</div>
+</form>
 

@@ -79,23 +79,26 @@ section{
 section table{
 	margin: 0 auto;
 }
+section tr > *{
+	overflow-wrap: anywhere;
+}
 
 section.batches{
 	width: 100%;
 }
 section.batches.slim{
-	width: 12%;
+	width: calc(12% - 3px);
 	border-right: 1px solid gold;
 }
 section.batch{
-	width: 87%;
+	width: calc(88% - 3px);
 }
 section.batch.slim{
-	width: 20%;
+	width: calc(20% - 3px);
 	border-right: 1px solid gold;
 }
 section.aliquot{
-	width: 67%;
+	width: calc(67% - 3px);
 }
 
 @media (prefers-color-scheme: light) {

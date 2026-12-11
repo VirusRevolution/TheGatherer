@@ -40,7 +40,7 @@
         return [];
     }
 
-	function hideBatchForm(ev){
+	function overlayClosed(ev){
 		show_batch_form = false;
 	}
 
@@ -49,10 +49,6 @@
         if (resp.ok){
             batches = await resp.json();
         } else console.error('No error handler for loadBatches(…)'); // TODO
-    }
-
-    function on_close(ev){
-        selected_batch = null;
     }
 
     function onSave(batch){
@@ -76,7 +72,7 @@
     <h1>Batches</h1>
     {#if user.is_admin}
     {#if show_batch_form}
-    <Overlay on_close={hideBatchForm}>
+    <Overlay {overlayClosed}>
         <BatchForm {onSave} />
     </Overlay>
     {:else}

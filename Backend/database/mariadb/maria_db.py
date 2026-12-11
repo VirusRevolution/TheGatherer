@@ -37,7 +37,7 @@ class MariaDB(ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMi
         connection = None
         for host in config.db.hosts:
             try:
-                self._conn_params['host'] = host;
+                self._conn_params['host'] = host
                 connection = pymysql.connect(**self._conn_params)
                 LOG.info(f"Connected to database at {host}:{config.db.port}")
                 break

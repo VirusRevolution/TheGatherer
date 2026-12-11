@@ -1,3 +1,5 @@
+import traceback
+
 from database.constants import *
 from database.sequencing_api import SequencingDB
 from logging import getLogger
@@ -61,8 +63,10 @@ class SequencingMixin(SequencingDB):
                 cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_EXPERIMENTS} ({ID}, {TITLE}, {DESCRIPTION}, {RESPONSIBLE}, {DATE}) VALUES (%s, %s, %s, %s, %s)", (general.id, general.title, general.description, general.responsible_person, general.date))
                 self._insert_experiment_details(cursor, experiment)
             connection.commit()
-        except Exception:
+        except Exception as e:
+            LOG.error("Failed to insert sequencing experiment:")
             connection.rollback()
+            traceback.print_exc()
             raise
 
     def get_sequencing_experiment(self, experiment_id: str) -> SequencingExperiment | None:
