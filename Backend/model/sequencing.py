@@ -85,6 +85,6 @@ class SequencingStrategy(BaseModel):
 class SequencingExperiment(BaseModel):
     experiment: ExperimentId
     preparation: SamplePreparation
-    samples: list[SampleInformation] = Field(default_factory=list)
-    sample_files: list[SampleFile] = Field(default_factory=list)
+    samples: list[SampleInformation] = []
+    sample_files: list[SampleFile] = []
     strategy: SequencingStrategy

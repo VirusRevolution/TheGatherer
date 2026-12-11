@@ -173,19 +173,14 @@ class SequencingMixin(SequencingDB):
             cursor.execute(f"DELETE FROM {table} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
 
     def _load_sequencing_experiment(self, cursor, experiment_id: str) -> SequencingExperiment | None:
-        cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s", (experiment_id,))
-        general_row = cursor.fetchone()
-        if general_row is None:
-            return None
-
         cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_PREPARATIONS} WHERE {EXPERIMENT_ID} = %s",(experiment_id,))
         preparation_row = cursor.fetchone()
         if preparation_row is None:
-            raise RuntimeError(f"Sequencing experiment {experiment_id!r} has no preparation record")
+            return None
 
         cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_STRATEGIES} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
         strategy_row = cursor.fetchone()
-        if strategy_row is None:
+        if strategy_row is None: # this should not happen
             raise RuntimeError(f"Sequencing experiment {experiment_id!r} has no strategy record")
 
         cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID} ", (experiment_id,))
@@ -214,14 +209,14 @@ class SequencingMixin(SequencingDB):
                 )
             )
 
-        cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE experiment_id = %s ORDER BY file_hash ", (experiment_id,))
+        cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE {EXPERIMENT_ID} = %s ORDER BY {HASH} ", (experiment_id,))
         sample_files = [
-            SampleFile( hash=row[HASH], file_name=row[NAME], info=row[DESCRIPTION], file_date=row[CREATION_TIME])
+            SampleFile( hash=row[HASH], name=row[NAME], info=row[DESCRIPTION], date=row[CREATION_TIME])
             for row in cursor.fetchall()
         ]
 
         return SequencingExperiment(
-            general=GeneralInformation(id=general_row[ID], title=general_row[TITLE], description=general_row[DESCRIPTION], responsible_person=general_row[RESPONSIBLE], date=general_row[DATE]),
+            experiment=experiment_id,
             preparation=SamplePreparation(extraction_method=preparation_row[EXTRACTION_METHOD], library_preparation=preparation_row[LIBRARY_PREP]),
             samples=samples,
             sample_files=sample_files,

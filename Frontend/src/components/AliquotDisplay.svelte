@@ -2,11 +2,16 @@
 	import BatchDisplay      from './BatchDisplay.svelte';
 	import Experiments       from './Experiments.svelte';
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
-	import Sequencing        from './Sequencing.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
 	let { aliquot } = $props();
     let experiment = $state(null);
+
+    function resetOnAliquotChange(){
+		if (aliquot) experiment = null;
+    }
+
+	$effect(resetOnAliquotChange);
 </script>
 
 <section class="aliquot {experiment?'slim':''}">

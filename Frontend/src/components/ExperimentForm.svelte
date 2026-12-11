@@ -70,8 +70,10 @@
 <p role="alert">{error}</p>
 {/if}
 
+<!--
 <pre>
 	<code>
 		{JSON.stringify(aliquot, null, 2)}
 	</code>
 </pre>
+-->

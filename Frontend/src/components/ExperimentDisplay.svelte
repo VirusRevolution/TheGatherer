@@ -4,15 +4,24 @@
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
 	import Overlay           from './Overlay.svelte';
 	import Sequences         from './Sequences.svelte';
-	import Sequencing        from './Sequencing.svelte';
+	import SequencingDisplay from './SequencingDisplay.svelte';
 	import SequencingForm    from './SequencingForm.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
 	let { experiment } = $props();
     let overlay = $state(null);
+    let detail = $state({
+        type : null,
+        data : null
+    });
 
     function addSeq(ev){
         overlay = 'sequence';
+    }
+
+    function displaySequencing(sequencing){
+        detail.type = 'seq';
+        detail.data = sequencing;
     }
 
     function overlayClosed(ev){
@@ -22,6 +31,12 @@
     function sequenceSaved(sequence){
         overlay = null;
     }
+
+    function resetOnExperimentChange(){
+		if (experiment) detail.type = null;
+    }
+
+	$effect(resetOnExperimentChange);
 </script>
 
 <section class="experiment">
@@ -46,10 +61,6 @@
                 <td>{experiment.title}</td>
             </tr>
             <tr>
-                <th>Description</th>
-                <td>{experiment.description}</td>
-            </tr>
-            <tr>
                 <th>Responsible person</th>
                 <td>
                     <UserDisplay id={experiment.responsible_person} />
@@ -61,6 +72,7 @@
             </tr>
         </tbody>
     </table>
+    <p>{experiment.description}</p>
 
     <button onclick={addSeq} >Add Sequencing data</button>
 
@@ -69,4 +81,10 @@
         <SequencingForm {experiment} onSave={sequenceSaved} />
     </Overlay>
     {/if}
+
+    <Sequences {experiment} {displaySequencing} />
 </section>
+
+{#if detail.type == 'seq'}
+<SequencingDisplay sequencing={detail.data} />
+{/if}

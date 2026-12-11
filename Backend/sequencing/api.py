@@ -21,9 +21,7 @@ class SequencingAPI(APIRouter):
             return self._sequencing_db.list_sequencing_experiments(responsible_person)
 
         def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
-            experiment = self._get_experiment_or_404(experiment_id)
-            self._require_owner_or_admin(experiment.general.responsible_person, session)
-            return experiment
+            return self._get_experiment_or_404(experiment_id)
 
         def create_experiment(sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
             self.check_experiment_access(session.user, sequencing.experiment)
@@ -55,17 +53,21 @@ class SequencingAPI(APIRouter):
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sequencing experiment {experiment_id!r} does not exist") from error
 
+
         self.add_api_route("",list_experiments,methods=[GET],response_model=list[SequencingExperiment])
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}",get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
 
-    def _get_experiment_or_404(self, experiment_id: str) -> SequencingExperiment:
-        experiment = self._sequencing_db.get_sequencing_experiment(experiment_id)
+    def _get_experiment_or_404(self, experiment_id: ExperimentId) -> SequencingExperiment:
+        experiment = self._top_level_db.get_experiment(experiment_id)
         if experiment is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sequencing experiment {experiment_id!r} does not exist")
-        return experiment
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Experiment {experiment_id!r} does not exist")
+        sequencing = self._sequencing_db.get_sequencing_experiment(experiment_id)
+        if sequencing is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sequencing {experiment_id!r} does not exist")
+        return sequencing
 
     def check_experiment_access(self, user: User, experiment: ExperimentId) -> None:
         if user.is_admin:

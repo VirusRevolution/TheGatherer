@@ -71,7 +71,8 @@ footer{
 section{
 	display: inline-table;
 	text-align: center;
-	background: #333;
+	//background: #333;
+	width: 100%;
 }
 .slim tr>*:nth-child(n+3){
 	display: none;
@@ -83,30 +84,33 @@ section table{
 section tr > *{
 	overflow-wrap: anywhere;
 }
-
+section.experiment,
+.slim{
+	border: 1px solid gold;
+}
 section.batches{
 	width: 100%;
 }
 section.batches.slim{
-	width: calc(20% - 4px);
-	border-right: 1px solid gold;
+	width: calc(25% - 5px);
 }
 section.batch{
-	width: calc(80% - 4px);
+	width: calc(75% - 5px);
 }
 section.batch.slim{
-	width: calc(20% - 4px);
-	border-right: 1px solid gold;
+	width: calc(25% - 5px);
 }
 section.aliquot{
-	width: calc(60% - 4px);
+	width: calc(50% - 5px);
 }
 section.aliquot.slim{
-	width: calc(20% - 4px);
-	border-right: 1px solid gold;
+	width: calc(25% - 5px);
 }
 section.experiment{
-	width: calc(40% - 5px);
+	width: calc(25% - 7px);
+}
+section.sequencing{
+	border-top: 1px solid gold;
 }
 
 @media (prefers-color-scheme: light) {

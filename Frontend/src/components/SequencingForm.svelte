@@ -63,16 +63,16 @@
 	<textarea bind:value={data.strategy.notes} />
 
 	<label>R1</label>
-	<input type="number" bind:value={data.strategy.r1} >
+	<input type="number" step="0.0000001" bind:value={data.strategy.r1} >
 
 	<label>R2</label>
-	<input type="number" bind:value={data.strategy.r2} >
+	<input type="number" step="0.0000001" bind:value={data.strategy.r2} >
 
 	<label>I1</label>
-	<input type="number" bind:value={data.strategy.i1} >
+	<input type="number" step="0.0000001" bind:value={data.strategy.i1} >
 
 	<label>I2</label>
-	<input type="number" bind:value={data.strategy.i2} >
+	<input type="number" step="0.0000001" bind:value={data.strategy.i2} >
 	<span />
 	<button type="submit" {disabled}>{saving ? 'Saving…' : 'Save sequencing record'}</button>
 </form>
