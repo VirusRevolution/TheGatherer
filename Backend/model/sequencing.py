@@ -1,9 +1,6 @@
 import re
-from typing import Optional
-
-from pydantic import BaseModel, Field, field_validator, model_validator
-
-from model.base import AliquotId, CreationTime, UserId
+from model.base import AliquotId, CreationTime, ExperimentId, UserId
+from pydantic   import BaseModel, Field, field_validator, model_validator
 
 
 class GeneralInformation(BaseModel):
@@ -86,7 +83,7 @@ class SequencingStrategy(BaseModel):
 
 
 class SequencingExperiment(BaseModel):
-    general: GeneralInformation
+    experiment: ExperimentId
     preparation: SamplePreparation
     samples: list[SampleInformation] = Field(default_factory=list)
     sample_files: list[SampleFile] = Field(default_factory=list)

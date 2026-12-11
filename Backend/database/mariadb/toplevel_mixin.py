@@ -113,12 +113,12 @@ class TopLevelMixin(TopLevelDB):
             cursor.execute(query, (batch_id,))
             return self._row_to_batch(cursor.fetchone())
 
-    def link_experiment(self, experiment: ExperimentId, aliquots: list[AliquotId]):
+    def get_experiment(self, experiment_id: ExperimentId) -> Experiment | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
-            for aliquot in aliquots:
-                cursor.execute(f"INSERT IGNORE INTO {TABLE_EXPERIMENT_ALIQUOTS} ({EXPERIMENT_ID}, {ALIQUOT}) VALUES (%s, %s)", (experiment, aliquot))
-            connection.commit()
+            query = f"SELECT * FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
+            cursor.execute(query, (experiment_id,))
+            return self._row_to_experiment(cursor.fetchone())
 
     def list_aliquots(self, batch_id: BatchId) -> list[Aliquot]:
         connection = self.connection()
@@ -130,6 +130,13 @@ class TopLevelMixin(TopLevelDB):
                 aliquot = Aliquot(id=row[ID], batch=row[BATCH_ID], responsible_person=row[RESPONSIBLE], creation_time=row[CREATION_TIME])
                 list.append(aliquot)
             return list
+
+    def link_experiment(self, experiment: ExperimentId, aliquots: list[AliquotId]):
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            for aliquot in aliquots:
+                cursor.execute(f"INSERT IGNORE INTO {TABLE_EXPERIMENT_ALIQUOTS} ({EXPERIMENT_ID}, {ALIQUOT}) VALUES (%s, %s)", (experiment, aliquot))
+            connection.commit()
 
     def list_batches(self) -> list[Batch]:
         connection = self.connection()
@@ -150,7 +157,9 @@ class TopLevelMixin(TopLevelDB):
             cursor.execute(query, (batch_id, aliquot_id))
             list = []
             for row in cursor.fetchall():
-                list.append(self._row_to_experiment(row))
+                experiment = self._row_to_experiment(row)
+                experiment.aliquots.append(row[ALIQUOT])
+                list.append(experiment)
 
             return list
 
@@ -169,4 +178,4 @@ class TopLevelMixin(TopLevelDB):
         return Batch(id=row[ID], virus=row[VIRUS], creation_time=row[CREATION_TIME], responsible_person=row[RESPONSIBLE])
 
     def _row_to_experiment(self, row) -> Experiment:
-        return Experiment(id=row[ID], batch=row[BATCH_ID], title=row[TITLE], description=row[DESCRIPTION], responsible_person=row[RESPONSIBLE], date=row[DATE], aliquots=[row[ALIQUOT]])
+        return Experiment(id=row[ID], batch=row[BATCH_ID], title=row[TITLE], description=row[DESCRIPTION], responsible_person=row[RESPONSIBLE], date=row[DATE], aliquots=[])

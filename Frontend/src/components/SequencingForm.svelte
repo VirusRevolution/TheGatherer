@@ -3,14 +3,10 @@
 
 	import UserSelector from './autocomplete/UserSelector.svelte';
 
-	let { batch_id, aliquot_id, onSave } = $props();
+	let { experiment, onSave } = $props();
+
 	let data = $state({
-		general : {
-			id: '',
-			title: '',
-			description: '',
-			responsible_person: ''
-		},
+	    experiment: experiment.id,
 		preparation : {
 			extraction_method : '',
 			library_preparation : ''
@@ -29,10 +25,8 @@
 	async function onsubmit(ev) {
 		ev.preventDefault();
 		const resp = await post('sequencing',data);
-		if (resp.ok){
-			const experiment = await resp.json();
-		}
-		// TODO
+		if (resp.ok) onSave(await resp.json());
+		// TODO: handle errors
 	}
 </script>
 
@@ -49,27 +43,17 @@
 	}
 </style>
 
-<h2>Add sequencing record</h2>
+<h2>Add sequencing Record</h2>
+<p>{experiment.id}: {experiment.title}</p>
+<p>{experiment.description}</p>
+
 <form {onsubmit}>
-	<h3>General Information</h3>
-	<label>Experiment ID</label>
-	<input type="text" bind:value={data.general.id} required />
-
-	<label>Title</label>
-	<input type="text" bind:value={data.general.title} required />
-
-	<label>Description</label>
-	<textarea bind:value={data.general.description}></textarea>
-
-	<label>Responsible person</label>
-	<UserSelector {commit} />
-
 	<h3>Sample Preparation</h3>
 	<label>Extraction Method</label>
 	<input type="text" bind:value={data.preparation.extraction_method} />
 
 	<label>Library Preparation</label>
-	<input type="text" bind:value={data.preparation.library_repraration} />
+	<input type="text" bind:value={data.preparation.library_preparation} />
 
 	<h3>Sequencing Strategy</h3>
 	<label>Sequencer</label>

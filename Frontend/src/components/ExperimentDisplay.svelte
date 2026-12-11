@@ -2,10 +2,26 @@
 	import BatchDisplay      from './BatchDisplay.svelte';
 	import Experiments       from './Experiments.svelte';
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
+	import Overlay           from './Overlay.svelte';
+	import Sequences         from './Sequences.svelte';
 	import Sequencing        from './Sequencing.svelte';
+	import SequencingForm    from './SequencingForm.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
 	let { experiment } = $props();
+    let overlay = $state(null);
+
+    function addSeq(ev){
+        overlay = 'sequence';
+    }
+
+    function overlayClosed(ev){
+        overlay = null;
+    }
+
+    function sequenceSaved(sequence){
+        overlay = null;
+    }
 </script>
 
 <section class="experiment">
@@ -45,4 +61,12 @@
             </tr>
         </tbody>
     </table>
+
+    <button onclick={addSeq} >Add Sequencing data</button>
+
+    {#if overlay}
+    <Overlay {overlayClosed}>
+        <SequencingForm {experiment} onSave={sequenceSaved} />
+    </Overlay>
+    {/if}
 </section>

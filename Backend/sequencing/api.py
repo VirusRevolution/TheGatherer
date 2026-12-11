@@ -1,45 +1,47 @@
-from constants.misc import DELETE, GET, POST, PUT
-from fastapi import APIRouter, Depends, HTTPException, status
-from model.sequencing import SequencingExperiment
-from model.user import SessionData
-from pymysql.err import IntegrityError
-from session.manager import SessionManager
-from typing import Annotated, NoReturn
+from constants.misc          import DELETE, GET, POST, PUT
 from database.sequencing_api import SequencingDB
+from database.top_level_api  import TopLevelDB
+from fastapi                 import APIRouter, Depends, HTTPException, status
+from model.base              import ExperimentId, UserId
+from model.sequencing        import SequencingExperiment
+from model.user              import SessionData, User
+from pymysql.err             import IntegrityError
+from session.manager         import SessionManager
+from typing                  import Annotated, NoReturn
 
 
 class SequencingAPI(APIRouter):
-    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB):
+    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB, top_level_db: TopLevelDB):
         super().__init__()
         self._sequencing_db = sequencing_db
+        self._top_level_db  = top_level_db
 
         def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[SequencingExperiment]:
             responsible_person = (None if session.user.is_admin else session.user.email)
             return self._sequencing_db.list_sequencing_experiments(responsible_person)
 
-        def get_experiment(experiment_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
+        def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.general.responsible_person, session)
             return experiment
 
-        def create_experiment(experiment: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
-            self._require_owner_or_admin(experiment.general.responsible_person, session)
+        def create_experiment(sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
+            self.check_experiment_access(session.user, sequencing.experiment)
             try:
-                self._sequencing_db.create_sequencing_experiment(experiment)
+                return self._sequencing_db.create_experiment(sequencing)
             except IntegrityError as error:
                 self._raise_integrity_error(error)
-            return experiment
 
-        def update_experiment(experiment_id: str, experiment: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
-            if experiment.general.id != experiment_id:
+        def update_experiment(experiment_id: ExperimentId, sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
+            if sequencing.experiment != experiment_id:
                 raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The path experiment_id must match general.id")
 
             existing = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(existing.general.responsible_person, session)
-            self._require_owner_or_admin(experiment.general.responsible_person, session)
+            self._require_owner_or_admin(sequencing.general.responsible_person, session)
 
             try:
-                self._sequencing_db.update_sequencing_experiment(experiment,None if session.user.is_admin else session.user.email)
+                self._sequencing_db.update_sequencing_experiment(sequencing, None if session.user.is_admin else session.user.email)
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f"Sequencing experiment {experiment_id!r} does not exist") from error
             except IntegrityError as error:
@@ -65,9 +67,18 @@ class SequencingAPI(APIRouter):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sequencing experiment {experiment_id!r} does not exist")
         return experiment
 
+    def check_experiment_access(self, user: User, experiment: ExperimentId) -> None:
+        if user.is_admin:
+            return
+        experiment = self._top_level_db.get_experiment(experiment)
+        if experiment.responsible_person == user.id:
+            return
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the responsible person or an admin may access this experiment")
+
+
     @staticmethod
-    def _require_owner_or_admin(responsible_person: str, session: SessionData) -> None:
-        if not session.user.is_admin and session.user.email != responsible_person:
+    def _require_owner_or_admin(responsible_person: UserId, session: SessionData) -> None:
+        if not session.user.is_admin and session.user.id != responsible_person:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the responsible person or an admin may access this experiment")
 
     @staticmethod

@@ -21,7 +21,6 @@ class SequencingMixin(SequencingDB):
 
     def _create_sequencing_tables(self) -> None:
         statements = (
-            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_EXPERIMENTS} ({ID} VARCHAR(64) PRIMARY KEY, {TITLE} VARCHAR(255) NOT NULL, {DESCRIPTION} TEXT NOT NULL, {RESPONSIBLE_REF}, {DATE} TIMESTAMP NOT NULL)",
             f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_REF}, {EXTRACTION_METHOD} TEXT NOT NULL, {LIBRARY_PREP} TEXT NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
             f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_STRATEGIES} ({EXPERIMENT_REF}, {SEQUENCER} VARCHAR(255) NOT NULL, {NOTES} TEXT, {R1} DOUBLE NOT NULL, {R2} DOUBLE NOT NULL, {I1} DOUBLE NOT NULL, {I2} DOUBLE NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
             f"""
@@ -55,15 +54,14 @@ class SequencingMixin(SequencingDB):
         connection.commit()
         LOG.debug("Sequencing tables created or already exist")
 
-    def create_sequencing_experiment(self, experiment: SequencingExperiment) -> None:
-        general = experiment.general
+    def create_experiment(self, experiment: SequencingExperiment) -> SequencingExperiment:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_EXPERIMENTS} ({ID}, {TITLE}, {DESCRIPTION}, {RESPONSIBLE}, {DATE}) VALUES (%s, %s, %s, %s, %s)", (general.id, general.title, general.description, general.responsible_person, general.date))
                 self._insert_experiment_details(cursor, experiment)
             connection.commit()
-        except Exception as e:
+            return experiment
+        except Exception:
             LOG.error("Failed to insert sequencing experiment:")
             connection.rollback()
             traceback.print_exc()
@@ -130,14 +128,14 @@ class SequencingMixin(SequencingDB):
             connection.rollback()
             raise
 
-    def _insert_experiment_details(self, cursor, experiment: SequencingExperiment) -> None:
-        experiment_id = experiment.general.id
-        preparation = experiment.preparation
-        strategy = experiment.strategy
-        cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_ID}, {EXTRACTION_METHOD}, {LIBRARY_PREP}) VALUES (%s, %s, %s)", (experiment_id, preparation.extraction_method, preparation.library_preparation, ))
-        cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_STRATEGIES}   ({EXPERIMENT_ID}, {SEQUENCER}, {NOTES}, {R1}, {R2}, {I1}, {I2}) VALUES (%s, %s, %s, %s, %s, %s, %s)", ( experiment_id, strategy.sequencer, strategy.notes, strategy.r1, strategy.r2, strategy.i1, strategy.i2))
+    def _insert_experiment_details(self, cursor, sequencing: SequencingExperiment) -> None:
+        preparation = sequencing.preparation
+        strategy    = sequencing.strategy
+        # TODO: add handlers for duplicate keys
+        cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_ID}, {EXTRACTION_METHOD}, {LIBRARY_PREP}) VALUES (%s, %s, %s)", (sequencing.experiment, preparation.extraction_method, preparation.library_preparation,))
+        cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_STRATEGIES}   ({EXPERIMENT_ID}, {SEQUENCER}, {NOTES}, {R1}, {R2}, {I1}, {I2}) VALUES (%s, %s, %s, %s, %s, %s, %s)", (sequencing.experiment, strategy.sequencer, strategy.notes, strategy.r1, strategy.r2, strategy.i1, strategy.i2))
 
-        for sample in experiment.samples:
+        for sample in sequencing.samples:
             cursor.execute(
                 f"""
                 INSERT INTO {TABLE_SEQUENCING_SAMPLES} (
@@ -146,7 +144,7 @@ class SequencingMixin(SequencingDB):
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    experiment_id,
+                    sequencing.experiment,
                     sample.number,
                     sample.sample_id,
                     sample.run_id,
@@ -162,12 +160,12 @@ class SequencingMixin(SequencingDB):
                     sample.total_volume_ul,
                     sample.ratio_260_280,
                     sample.ratio_260_230,
-                    sample.aliquot.id if sample.aliquot is not None else None,
+                    sample.aliquot,
                     sample.notes,
                 ),
             )
 
-        for sample_file in experiment.sample_files:
+        for sample_file in sequencing.sample_files:
             cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_SAMPLE_FILES} ({EXPERIMENT_ID}, {HASH}, {NAME}, {DESCRIPTION}, {CREATION_TIME}) VALUES (%s, %s, %s, %s, %s)", (experiment_id, sample_file.file_hash, sample_file.file_name, sample_file.info, sample_file.file_date))
 
     def _delete_experiment_details(self, cursor, experiment_id: str) -> None:
