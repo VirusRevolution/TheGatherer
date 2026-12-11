@@ -3,7 +3,7 @@
 	import { user } from '../lib/user.svelte';
 	import UserSelector from './autocomplete/UserSelector.svelte';
 
-	let { batch, infectionBatches, onSave } = $props();
+	let { aliquot, onSave } = $props();
 	let responsiblePerson = $state(null);
 	let saving = $state(false);
 	let error = $state('');
@@ -11,14 +11,12 @@
 	async function saveExperiment(event) {
 		event.preventDefault();
 		if (saving) return;
-		const { batch_id, sample_code, virus_name, ...general } =
-			Object.fromEntries(new FormData(event.currentTarget));
+		const general = Object.fromEntries(new FormData(event.currentTarget));
 		saving = true;
 		error = '';
 		try {
 			const response = await post('infection', {
-				general: { ...general, responsible_person: responsiblePerson?.id ?? user.id },
-				samples: [{ batch_id, sample_code, virus_name }],
+				general: { ...general, aliquot_id: aliquot.id, responsible_person: responsiblePerson?.id ?? user.id },
 			});
 			if (!response.ok) throw new Error(`Could not save experiment (${response.status}).`);
 			onSave(await response.json());
@@ -48,16 +46,6 @@
 	{:else}
 		<span>{user.name}</span>
 	{/if}
-	<label for="infection-batch">Infection batch number for {batch.id}</label>
-	<select id="infection-batch" name="batch_id" required>
-		{#each infectionBatches as infectionBatch (infectionBatch.batch_number)}
-			<option value={infectionBatch.batch_number}>{infectionBatch.batch_number}</option>
-		{/each}
-	</select>
-	<label for="infection-sample">Sample code</label>
-	<input id="infection-sample" name="sample_code" maxlength="255" required />
-	<label for="infection-virus">Virus</label>
-	<input id="infection-virus" name="virus_name" value={batch.virus} maxlength="255" required />
 	<span></span>
 	<button disabled={saving}>Create experiment</button>
 	{#if error}<p class="warn" role="alert">{error}</p>{/if}

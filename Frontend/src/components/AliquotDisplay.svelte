@@ -2,9 +2,10 @@
 	import BatchDisplay      from './BatchDisplay.svelte';
 	import Experiments       from './Experiments.svelte';
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
+	import InfectionExperiments from './InfectionExperiments.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
-	let { aliquot } = $props();
+	let { aliquot, batch } = $props();
     let experiment = $state(null);
 
     function resetOnAliquotChange(){
@@ -37,6 +38,7 @@
     </table>
 
     <Experiments {aliquot} bind:selected={experiment} />
+    <InfectionExperiments {batch} {aliquot} />
 </section>
 
 {#if experiment}

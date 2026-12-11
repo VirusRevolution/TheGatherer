@@ -8,16 +8,17 @@
 	import Overlay from './Overlay.svelte';
 	import UserDisplay from './UserDisplay.svelte';
 
-	let { batch } = $props();
+	let { batch, aliquot } = $props();
 	let experiments = $state([]);
 	let infectionBatches = $state([]);
+	let hasBatchDetails = $derived(infectionBatches.some(details => details.batch_number === batch.id));
 	let form = $state(null);
 	let selected = $state(null);
 	let loading = $state(true);
 	let message = $state('');
 
-	function belongsToBatch(experiment) {
-		return experiment.batches.some(infectionBatch => infectionBatch.batch_id === batch.id);
+	function usesAliquot(experiment) {
+		return experiment.general.aliquot_id === aliquot.id || experiment.samples.some(sample => sample.aliquot_id === aliquot.id);
 	}
 
 	async function loadExperiments() {
@@ -27,7 +28,7 @@
 			infectionBatches = await batchesResponse.json();
 			const response = await get('infection');
 			if (!response.ok) throw new Error();
-			experiments = (await response.json()).filter(belongsToBatch);
+			experiments = (await response.json()).filter(usesAliquot);
 		} catch {
 			message = 'Could not load infection batches or experiments.';
 		} finally {
@@ -43,8 +44,10 @@
 	function onSave(experiment) {
 		form = null;
 		message = '';
-		if (belongsToBatch(experiment)) experiments.push(experiment);
-		else message = 'Experiment saved under a different or unassigned batch.';
+		experiments.push(experiment);
+	}
+	function onSampleSave(experimentId, sample) {
+		experiments.find(experiment => experiment.general.id === experimentId)?.samples.push(sample);
 	}
 
 	onMount(loadExperiments);
@@ -57,14 +60,14 @@
 	</Overlay>
 {:else if form === 'experiment'}
 	<Overlay on_close={() => form = null}>
-		<InfectionExperimentForm {batch} {infectionBatches} {onSave} />
+		<InfectionExperimentForm {aliquot} {onSave} />
 	</Overlay>
 {:else}
-	{#if user.is_admin}
-		<button disabled={loading} onclick={() => form = 'batch'}>Add infection batch</button>
+	{#if user.is_admin && !hasBatchDetails}
+		<button disabled={loading} onclick={() => form = 'batch'}>Add infection batch details</button>
 	{/if}
-	<button disabled={loading || !infectionBatches.length} onclick={() => form = 'experiment'}>Add infection experiment</button>
-	{#if !loading && !infectionBatches.length && !message}<p>Create an infection batch first.</p>{/if}
+	<button disabled={loading || !hasBatchDetails} onclick={() => form = 'experiment'}>Add infection experiment</button>
+	{#if !loading && !hasBatchDetails && !message}<p>Add infection batch details first.</p>{/if}
 {/if}
 {#if message}<p role="status">{message}</p>{/if}
 <table>
@@ -83,6 +86,6 @@
 
 {#if selected}
 	<Overlay on_close={() => selected = null}>
-		<InfectionExperimentDisplay experiment={selected} />
+		<InfectionExperimentDisplay experiment={selected} {batch} {aliquot} {onSampleSave} />
 	</Overlay>
 {/if}

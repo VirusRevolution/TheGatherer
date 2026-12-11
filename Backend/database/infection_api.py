@@ -1,6 +1,6 @@
 from database.constants import not_implemented
 from model.base import UserId
-from model.infection import InfectionBatch, InfectionExperiment, InfectionExperimentWrite
+from model.infection import InfectionBatch, InfectionExperiment, InfectionExperimentWrite, SampleInformation
 
 class InfectionExperimentDB:
     """
@@ -20,6 +20,9 @@ class InfectionExperimentDB:
         not_implemented()
 
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
+        not_implemented()
+
+    def add_infection_sample(self, experiment_id: str, sample: SampleInformation, owner: UserId | None) -> bool:
         not_implemented()
 
     def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
