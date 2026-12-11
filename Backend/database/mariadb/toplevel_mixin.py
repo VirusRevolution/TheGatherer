@@ -62,9 +62,9 @@ class TopLevelMixin(TopLevelDB):
         with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
-                {EXPERIMENT} VARCHAR(64) REFERENCES {TABLE_EXPERIMENTS}({ID}),
+                {EXPERIMENT_REF},
                 {ALIQUOT} VARCHAR(64) REFERENCES {TABLE_ALIQUOTS}({ID}),
-                PRIMARY KEY ({EXPERIMENT}, {ALIQUOT})
+                PRIMARY KEY ({EXPERIMENT_ID}, {ALIQUOT})
             );"""
             cursor.execute(sql)
             connection.commit()
