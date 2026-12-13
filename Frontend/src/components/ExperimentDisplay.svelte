@@ -3,15 +3,23 @@
 	import Experiments       from './Experiments.svelte';
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
 	import InfectionExperiments from './InfectionExperiments.svelte';
+	import InfectionSampleDisplay from './InfectionSampleDisplay.svelte';
 	import Sequences         from './Sequences.svelte';
 	import SequencingDisplay from './SequencingDisplay.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
 	let { experiment } = $props();
+	let selected = $state(null);
+
     let detail = $state({
         type : null,
         data : null
     });
+
+    function displaySample(sample){
+        detail.type = 'sample';
+        detail.data = sample;
+    }
 
     function displaySequencing(sequencing){
         detail.type = 'seq';
@@ -60,10 +68,14 @@
     </table>
     <p>{experiment.description}</p>
 
-    <Sequences {experiment} {displaySequencing} />
-    <InfectionExperiments {experiment} />
+    <Sequences {experiment} {displaySequencing} {selected} />
+    <InfectionExperiments {experiment} {displaySample} bind:selected />
 </section>
 
 {#if detail.type == 'seq'}
 <SequencingDisplay sequencing={detail.data} />
+{/if}
+
+{#if detail.type == 'sample'}
+<InfectionSampleDisplay sample={detail.data} />
 {/if}

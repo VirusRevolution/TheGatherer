@@ -87,9 +87,12 @@ class SessionMixin(UserDB):
                     LOG.debug(f"Dropped session {session_id}.")
                     return None
                 else:
-                    cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = (CURRENT_TIMESTAMP + INTERVAL %s SECOND) WHERE {SESSION_ID} = %s", (SESSION_DURATION, session_id,)) # extend
-                    connection.commit()
-                    LOG.debug(f"Extended session {session_id}.")
+                    try:
+                        cursor.execute(f"UPDATE {TABLE_SESSIONS} SET {EXPIRATION} = (CURRENT_TIMESTAMP + INTERVAL %s SECOND) WHERE {SESSION_ID} = %s", (SESSION_DURATION, session_id,)) # extend
+                        connection.commit()
+                        LOG.debug(f"Extended session {session_id}.")
+                    except Exception:
+                        pass
 
                 user = self.get_user(row[USER_ID])
                 if user is None:

@@ -4,7 +4,7 @@
 	import Overlay           from './Overlay.svelte';
 	import SequencingForm    from './SequencingForm.svelte';
 
-	let { displaySequencing = defaultDisplay, experiment } = $props();
+	let { displaySequencing = defaultDisplay, experiment, selected = $bindable() } = $props();
 	let sequencing = $state(null);
 	let form = $state(false);
 
@@ -18,6 +18,7 @@
 	}
 
 	function onclick(ev){
+		selected = sequencing;
 		displaySequencing(sequencing);
 	}
 
@@ -38,7 +39,7 @@
 	$effect(update);
 </script>
 {#if sequencing}
-<div {onclick}>
+<div {onclick} class={selected==sequencing?'selected':''}>
 	<span>Sequencing:</span>
 	<span>{sequencing.strategy.sequencer}</span>
 </div>

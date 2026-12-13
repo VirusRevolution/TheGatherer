@@ -8,7 +8,7 @@
 	import Overlay from './Overlay.svelte';
 	import UserDisplay from './UserDisplay.svelte';
 
-	let { displaySample = defaultDisplay, experiment } = $props();
+	let { displaySample = defaultDisplay, experiment, selected = $bindable() } = $props();
 	let samples = $state([]);
 	let form = $state(false);
 
@@ -18,6 +18,11 @@
 
 	function overlayClosed(ev){
 		form = false;
+	}
+
+	function select(sample){
+		selected = sample;
+		displaySample(sample);
 	}
 
 	function sampleSaved(sample){
@@ -36,15 +41,17 @@
 </script>
 
 <button onclick={ev => form = true}>Add Infection Sample</button>
-
+{#if samples.length}
+{#each samples as sample (sample.id)}
+<div onclick={ev => select(sample)} class={selected==sample?'selected':''}>
+	<span>Infection sample:</span>
+	<span>{sample.sample_code}</span>
+	<span>{sample.virus.name}</span>
+</div>
+{/each}
+{/if}
 {#if form}
 <Overlay {overlayClosed}>
 	<InfectionExperimentForm {experiment} onSave={sampleSaved} />
 </Overlay>
 {/if}
-
-<pre>
-	<code>
-		{JSON.stringify(samples,null,2)}
-	</code>
-</pre>
