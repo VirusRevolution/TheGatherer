@@ -47,7 +47,7 @@ local_frontend: image
 	  --replace \
 	  --volume $$(pwd):/opt/crc \
 	  --network ${PROJECT}_net \
-	  -p 127.0.0.1:${FRONT_PORT}:5173 \
+	  -p 0.0.0.0:${FRONT_PORT}:5173 \
 	  -ti ${PROJECT} npm run dev -- --host
 
 # make sure the storage directory exists
