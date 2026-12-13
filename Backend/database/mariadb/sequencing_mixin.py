@@ -35,7 +35,7 @@ class SequencingMixin(SequencingDB):
                     {RATIO_260_280} DOUBLE,
                     {RATIO_260_230} DOUBLE,
                     {NOTES} TEXT)""")
-            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLE_FILES} ({SEQ_SAMPLE_REF}, {FILE_REF}, PRIMARY KEY ({SAMPLE}, {FILE}))")
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLE_FILES} ({SAMPLE_REF_SEQ}, {FILE_REF}, PRIMARY KEY ({SAMPLE}, {FILE}))")
         connection.commit()
         LOG.debug("Sequencing tables created or already exist")
 

@@ -1,6 +1,6 @@
 from database.constants import not_implemented
 from model.base import UserId
-from model.infection import InfectionBatch, InfectionExperiment, InfectionExperimentWrite, SampleInformation
+from model.infection import InfectionBatchDetails, Sample
 
 class InfectionExperimentDB:
     """
