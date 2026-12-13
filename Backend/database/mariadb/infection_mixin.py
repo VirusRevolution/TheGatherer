@@ -92,7 +92,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         with connection.cursor() as cursor:
             sql = f"""
             CREATE TABLE IF NOT EXISTS {TABLE_INFECTION_SAMPLE_FILES} (
-                {EXPERIMENT_REF}
+                {EXPERIMENT_REF},
                 {HASH} CHAR(32) NOT NULL,
                 {NAME} VARCHAR(255) NOT NULL,
                 {DESCRIPTION} TEXT,

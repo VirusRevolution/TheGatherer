@@ -1,7 +1,7 @@
 <script>
 	import { post } from '../lib/api.svelte';
 
-	let { batch, onSave } = $props();
+	let { batch_id, onSave } = $props();
 	let saving = $state(false);
 	let error = $state('');
 
@@ -29,7 +29,7 @@
 		saving = true;
 		error = '';
 		try {
-			const response = await post(`infection/batches/${encodeURIComponent(batch.id)}`, data);
+			const response = await post(`infection/batches/${encodeURIComponent(batch_id)}`, data);
 			if (!response.ok) throw new Error(`Could not save infection batch (${response.status}).`);
 			onSave(await response.json());
 		} catch (cause) {
@@ -42,7 +42,7 @@
 
 <h2>Add infection batch details</h2>
 <form onsubmit={saveBatch}>
-	<span>Batch</span><span>{batch.id}</span>
+	<span>Batch</span><span>{batch_id}</span>
 	{#each fields as [name, label, type, step] (name)}
 		<label for={name}>{label}</label>
 		<input id={name} {name} type={type ?? 'text'} {step} />

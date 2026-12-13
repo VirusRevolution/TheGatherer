@@ -35,14 +35,7 @@
         </tbody>
     </table>
 
-    <button aria-pressed={!showInfections} onclick={() => showInfections = false}>Aliquots</button>
-    <button aria-pressed={showInfections} onclick={() => showInfections = true}>Infection experiments</button>
-
-    {#if showInfections}
-    <InfectionExperiments {batch} />
-    {:else}
     <Aliquots {batch} bind:selected={aliquot} />
-    {/if}
 </section>
 
 {#if aliquot}

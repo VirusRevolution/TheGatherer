@@ -1,7 +1,7 @@
 import re
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, model_validator
-from model.base import CreationTime, UserId
+from model.base import AliquotId, BatchId, CreationTime, UserId
 
 
 class GeneralInformation(BaseModel):
@@ -10,7 +10,7 @@ class GeneralInformation(BaseModel):
     description: str
     responsible_person: UserId
     date: CreationTime
-    aliquot_id: str | None = None
+    aliquot: AliquotId | None = None
 
 
 class InfectionBatchDetails(BaseModel):
@@ -31,13 +31,13 @@ class InfectionBatchDetails(BaseModel):
 
 class InfectionBatch(InfectionBatchDetails):
     batch_number: str
-    batch_id: str | None = None
+    batch_id: BatchId | None = None
 
 
 class SampleInformation(BaseModel):
     sample_code: str
-    batch_id: str = Field(description="batch_number of the infection batch")
-    aliquot_id: str | None = None
+    batch_id: BatchId = Field(description="batch_number of the infection batch")
+    aliquot: AliquotId | None = None
     virus_name: str
     virus_strain: str | None = None
     virus_species: str | None = None

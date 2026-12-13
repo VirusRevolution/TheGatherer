@@ -1,7 +1,7 @@
 <script>
 	import { post } from '../lib/api.svelte';
 	import UserDisplay from './UserDisplay.svelte';
-	let { experiment, batch, aliquot, onSampleSave } = $props();
+	let { experiment, batch_id, aliquot, onSampleSave } = $props();
 	let saving = $state(false);
 	let error = $state('');
 	const fields = [
@@ -21,7 +21,7 @@
 		error = '';
 		try {
 			const response = await post(`infection/${encodeURIComponent(experimentId)}/samples`, {
-				...details, batch_id: batch.id, aliquot_id: aliquot.id,
+				...details, batch_id: batch_id, aliquot_id: aliquot.id,
 			});
 			if (!response.ok) throw new Error(`Could not save sample (${response.status}).`);
 			onSampleSave(experimentId, await response.json());
@@ -52,7 +52,7 @@
 		{:else}
 			<input id={`sample-${field}`} name={field}
 				type={field === 'providing_date' ? 'datetime-local' : 'text'}
-				value={field === 'virus_name' ? batch.virus : ''}
+				value=""
 				maxlength={255} required={field === 'sample_code' || field === 'virus_name'} />
 		{/if}
 	{/each}
