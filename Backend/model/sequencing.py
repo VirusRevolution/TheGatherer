@@ -1,14 +1,5 @@
-import re
-from model.base import AliquotId, CreationTime, ExperimentId, UserId
-from pydantic   import BaseModel, Field, field_validator, model_validator
-
-
-class GeneralInformation(BaseModel):
-    id: str
-    title: str
-    description: str
-    responsible_person: UserId
-    date: CreationTime | None = None
+from model.base import Experiment, ExperimentId, FileId, SampleId
+from pydantic   import BaseModel, field_validator, model_validator
 
 
 class SamplePreparation(BaseModel):
@@ -16,9 +7,10 @@ class SamplePreparation(BaseModel):
     library_preparation: str
 
 
-class SampleInformation(BaseModel):
+class Sample(BaseModel):
+    id: SampleId
+    experiment: ExperimentId
     number: int | None = None
-    sample_id: str | None = None
     run_id: int | None = None
     host_species: str | None = None
     virus_species: str | None = None
@@ -32,8 +24,8 @@ class SampleInformation(BaseModel):
     total_volume_ul: float | None = None
     ratio_260_280: float | None = None
     ratio_260_230: float | None = None
-    aliquot: AliquotId
     notes: str | None = None
+    files: list[FileId]
 
     @field_validator("age")
     @classmethod
@@ -58,21 +50,6 @@ class SampleInformation(BaseModel):
             raise ValueError("A sample needs at least one populated field")
         return self
 
-
-class SampleFile(BaseModel):
-    hash: str
-    name: str
-    description: str | None = None
-    creation_time: CreationTime
-
-    @field_validator("hash")
-    @classmethod
-    def validate_hash(cls, value):
-        if re.fullmatch(r"[0-9a-fA-F]{32}", value) is None:
-            raise ValueError("file_hash must be a 32-character MD5 digest")
-        return value
-
-
 class SequencingStrategy(BaseModel):
     sequencer: str
     notes: str | None = None
@@ -85,6 +62,5 @@ class SequencingStrategy(BaseModel):
 class SequencingExperiment(BaseModel):
     experiment: ExperimentId
     preparation: SamplePreparation
-    samples: list[SampleInformation] = []
-    sample_files: list[SampleFile] = []
     strategy: SequencingStrategy
+    samples: list[Sample] = []

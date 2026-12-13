@@ -2,6 +2,7 @@ from config.config         import config
 from database.constants    import *
 from database.user_api     import UserDB
 from logging               import getLogger
+from model.base            import UserId
 from model.user            import User
 from model.requests        import AddUserRequest
 from pymysql.cursors       import DictCursor

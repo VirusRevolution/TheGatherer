@@ -1,9 +1,8 @@
 from database.constants     import *
 from database.top_level_api import TopLevelDB
 from logging                import getLogger
-from model.base             import AliquotId, BatchId, ExperimentId
+from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment, ExperimentId
 from model.errors           import MissingUserException
-from model.top_levels       import Aliquot, Batch, Experiment
 from model.user             import User
 from pymysql.cursors        import DictCursor
 
@@ -61,15 +60,18 @@ class TopLevelMixin(TopLevelDB):
     def _create_table_experiment_aliquots(self):
         connection = self.connection()
         with connection.cursor() as cursor:
-            sql = f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} (
-                {EXPERIMENT_REF},
-                {ALIQUOT_REF},
-                PRIMARY KEY ({EXPERIMENT_ID}, {ALIQUOT})
-            );"""
+            sql = f"CREATE TABLE IF NOT EXISTS {TABLE_EXPERIMENT_ALIQUOTS} ({EXPERIMENT_REF}, {ALIQUOT_REF}, PRIMARY KEY ({EXPERIMENT_ID}, {ALIQUOT}))"
             cursor.execute(sql)
             connection.commit()
         LOG.debug(f"{TABLE_EXPERIMENT_ALIQUOTS} table created or already exists")
+
+    def _create_table_files(self):
+        connection = self.connection()
+        with connection.cursor() as cursor:
+            sql = f"CREATE TABLE IF NOT EXISTS {TABLE_FILES} ({ID} VARCHAR(255) NOT NULL PRIMARY KEY, {NAME} TEXT NOT NULL, {DESCRIPTION} TEXT, {CREATION_TIME_COLUMN})"
+            cursor.execute(sql)
+            connection.commit()
+        LOG.debug(f"{TABLE_FILES} table created or already exists")
 
     def add_aliquot(self, aliquot: Aliquot) -> Aliquot:
         connection = self.connection()

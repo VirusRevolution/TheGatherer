@@ -1,9 +1,8 @@
 from constants.misc         import GET, POST
 from database.top_level_api import TopLevelDB
 from fastapi                import APIRouter, Depends, HTTPException, status
-from model.base             import AliquotId, BatchId
+from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment
 from model.user             import SessionData
-from model.top_levels       import Batch, Aliquot, Experiment
 from session.manager        import SessionManager
 from typing                 import Annotated
 

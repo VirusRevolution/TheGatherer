@@ -1,18 +1,11 @@
 import traceback
 
-from database.constants import *
+from database.constants      import *
 from database.sequencing_api import SequencingDB
-from logging import getLogger
-from model.base import UserId
-from model.sequencing import (
-    GeneralInformation,
-    SampleFile,
-    SampleInformation,
-    SamplePreparation,
-    SequencingExperiment,
-    SequencingStrategy,
-)
-from pymysql.cursors import DictCursor
+from logging          import getLogger
+from model.base       import UserId
+from model.sequencing import Sample, SamplePreparation, SequencingExperiment, SequencingStrategy
+from pymysql.cursors  import DictCursor
 
 LOG = getLogger("MariaDB/Sequencing")
 
@@ -20,37 +13,29 @@ LOG = getLogger("MariaDB/Sequencing")
 class SequencingMixin(SequencingDB):
 
     def _create_sequencing_tables(self) -> None:
-        statements = (
-            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_REF}, {EXTRACTION_METHOD} TEXT NOT NULL, {LIBRARY_PREP} TEXT NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
-            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_STRATEGIES} ({EXPERIMENT_REF}, {SEQUENCER} VARCHAR(255) NOT NULL, {NOTES} TEXT, {R1} DOUBLE NOT NULL, {R2} DOUBLE NOT NULL, {I1} DOUBLE NOT NULL, {I2} DOUBLE NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))",
-            f"""
-            CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLES} (
-                {ID} BIGINT AUTO_INCREMENT PRIMARY KEY,
-                {EXPERIMENT_REF},
-                {NUMBER} INT,
-                {SAMPLE_ID} VARCHAR(255),
-                {RUN_ID} INT,
-                {HOST_SPECIES} VARCHAR(255),
-                {VIRUS_SPECIES} VARCHAR(255),
-                {VIRUS_STRAIN} VARCHAR(255),
-                {TREATMENT_GENOTYPE} VARCHAR(255),
-                {HOST_TISSUE_CELL_TYPE} VARCHAR(255),
-                {MOI} DOUBLE,
-                {AGE} DOUBLE,                
-                {MATERIAL_TYPE} VARCHAR(255),
-                {CONCENTRATION} DOUBLE,
-                {TOTAL_VOLUME} DOUBLE,
-                {RATIO_260_280} DOUBLE,
-                {RATIO_260_230} DOUBLE,
-                {ALIQUOT_REF},
-                {NOTES} TEXT
-            )""",
-            f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLE_FILES} ({EXPERIMENT_REF}, {HASH} CHAR(32) NOT NULL, {NAME} VARCHAR(255) NOT NULL, {DESCRIPTION} TEXT, {CREATION_TIME_COLUMN}, PRIMARY KEY ({EXPERIMENT_ID}, {HASH}))"
-        )
         connection = self.connection()
         with connection.cursor() as cursor:
-            for statement in statements:
-                cursor.execute(statement)
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_REF}, {EXTRACTION_METHOD} TEXT NOT NULL, {LIBRARY_PREP} TEXT NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))")
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_STRATEGIES}   ({EXPERIMENT_REF}, {SEQUENCER} VARCHAR(255) NOT NULL, {NOTES} TEXT, {R1} DOUBLE NOT NULL, {R2} DOUBLE NOT NULL, {I1} DOUBLE NOT NULL, {I2} DOUBLE NOT NULL, PRIMARY KEY ({EXPERIMENT_ID}))")
+            cursor.execute(f"""CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLES} (
+                    {ID} VARCHAR(255) PRIMARY KEY,
+                    {EXPERIMENT_REF},
+                    {NUMBER} INT,
+                    {RUN_ID} INT,
+                    {HOST_SPECIES} VARCHAR(255),
+                    {VIRUS_SPECIES} VARCHAR(255),
+                    {VIRUS_STRAIN} VARCHAR(255),
+                    {TREATMENT_GENOTYPE} VARCHAR(255),
+                    {HOST_TISSUE_CELL_TYPE} VARCHAR(255),
+                    {MOI} DOUBLE,
+                    {AGE} DOUBLE,                
+                    {MATERIAL_TYPE} VARCHAR(255),
+                    {CONCENTRATION} DOUBLE,
+                    {TOTAL_VOLUME} DOUBLE,
+                    {RATIO_260_280} DOUBLE,
+                    {RATIO_260_230} DOUBLE,
+                    {NOTES} TEXT)""")
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_SEQUENCING_SAMPLE_FILES} ({SEQ_SAMPLE_REF}, {FILE_REF}, PRIMARY KEY ({SAMPLE}, {FILE}))")
         connection.commit()
         LOG.debug("Sequencing tables created or already exist")
 
@@ -139,14 +124,14 @@ class SequencingMixin(SequencingDB):
             cursor.execute(
                 f"""
                 INSERT INTO {TABLE_SEQUENCING_SAMPLES} (
-                    {EXPERIMENT_ID}, {NUMBER}, {SAMPLE_ID}, {RUN_ID}, {HOST_SPECIES}, {VIRUS_SPECIES}, {VIRUS_STRAIN}, {TREATMENT_GENOTYPE}, {HOST_TISSUE_CELL_TYPE}, {MOI}, {AGE}, {MATERIAL_TYPE}, {CONCENTRATION}, {TOTAL_VOLUME}, {RATIO_260_280}, {RATIO_260_230}, {ALIQUOT}, {NOTES}
+                    {ID}, {EXPERIMENT_ID}, {NUMBER}, {RUN_ID}, {HOST_SPECIES}, {VIRUS_SPECIES}, {VIRUS_STRAIN}, {TREATMENT_GENOTYPE}, {HOST_TISSUE_CELL_TYPE}, {MOI}, {AGE}, {MATERIAL_TYPE}, {CONCENTRATION}, {TOTAL_VOLUME}, {RATIO_260_280}, {RATIO_260_230}, {NOTES}
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
+                    sample.id,
                     sequencing.experiment,
                     sample.number,
-                    sample.sample_id,
                     sample.run_id,
                     sample.host_species,
                     sample.virus_species,
@@ -160,13 +145,9 @@ class SequencingMixin(SequencingDB):
                     sample.total_volume_ul,
                     sample.ratio_260_280,
                     sample.ratio_260_230,
-                    sample.aliquot,
                     sample.notes,
                 ),
             )
-
-        for sample_file in sequencing.sample_files:
-            cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_SAMPLE_FILES} ({EXPERIMENT_ID}, {HASH}, {NAME}, {DESCRIPTION}, {CREATION_TIME}) VALUES (%s, %s, %s, %s, %s)", (experiment_id, sample_file.file_hash, sample_file.file_name, sample_file.info, sample_file.file_date))
 
     def _delete_experiment_details(self, cursor, experiment_id: str) -> None:
         for table in (TABLE_SEQUENCING_SAMPLES, TABLE_SEQUENCING_SAMPLE_FILES, TABLE_SEQUENCING_PREPARATIONS, TABLE_SEQUENCING_STRATEGIES):
@@ -188,9 +169,10 @@ class SequencingMixin(SequencingDB):
         samples = []
         for row in sample_rows:
             samples.append(
-                SampleInformation(
+                Sample(
+                    id=row[ID],
+                    experiment=experiment_id,
                     number=row[NUMBER],
-                    sample_id=row[SAMPLE_ID],
                     run_id=row[RUN_ID],
                     host_species=row[HOST_SPECIES],
                     virus_species=row[VIRUS_SPECIES],
@@ -204,21 +186,13 @@ class SequencingMixin(SequencingDB):
                     total_volume_ul=row[TOTAL_VOLUME],
                     ratio_260_280=row[RATIO_260_280],
                     ratio_260_230=row[RATIO_260_230],
-                    aliquot=row[ALIQUOT],
                     notes=row[NOTES],
                 )
             )
 
-        cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE {EXPERIMENT_ID} = %s ORDER BY {HASH} ", (experiment_id,))
-        sample_files = [
-            SampleFile( hash=row[HASH], name=row[NAME], info=row[DESCRIPTION], date=row[CREATION_TIME])
-            for row in cursor.fetchall()
-        ]
-
         return SequencingExperiment(
             experiment=experiment_id,
             preparation=SamplePreparation(extraction_method=preparation_row[EXTRACTION_METHOD], library_preparation=preparation_row[LIBRARY_PREP]),
-            samples=samples,
-            sample_files=sample_files,
             strategy=SequencingStrategy(sequencer=strategy_row[SEQUENCER], notes=strategy_row[NOTES], r1=strategy_row[R1], r2=strategy_row[R2], i1=strategy_row[I1], i2=strategy_row[I2]),
+            samples=samples,
         )

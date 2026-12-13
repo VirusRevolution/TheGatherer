@@ -1,8 +1,6 @@
 from database.constants import not_implemented
 from fastapi            import APIRouter
-from model.base         import AliquotId, BatchId, ExperimentId
-from model.top_levels   import Aliquot, Batch, Experiment
-
+from model.base         import Aliquot, AliquotId, Batch, BatchId, Experiment, ExperimentId
 
 class TopLevelDB(APIRouter):
 
