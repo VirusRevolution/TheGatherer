@@ -6,6 +6,7 @@
 	let error = $state('');
 
 	const fields = [
+		['batch_number', 'Batch Number'],
 		['batch_prep_date', 'Preparation date', 'datetime-local'],
 		['cell_culture_passage', 'Cell culture passage'],
 		['material_type', 'Material type'],
@@ -26,10 +27,11 @@
 		event.preventDefault();
 		if (saving) return;
 		const data = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== ''));
+		data.batch_id = batch_id;
 		saving = true;
 		error = '';
 		try {
-			const response = await post(`infection/batches/${encodeURIComponent(batch_id)}`, data);
+			const response = await post(`infection/batch/${encodeURIComponent(batch_id)}`, data);
 			if (!response.ok) throw new Error(`Could not save infection batch (${response.status}).`);
 			onSave(await response.json());
 		} catch (cause) {

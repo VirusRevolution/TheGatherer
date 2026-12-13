@@ -1,56 +1,139 @@
 <script>
-	import { post } from '../lib/api.svelte';
-	import { user } from '../lib/user.svelte';
-	import UserSelector from './autocomplete/UserSelector.svelte';
+	import BatchForm from './InfectionBatchForm.svelte'
+	import Overlay from './Overlay.svelte';
+	import { get, post } from '../lib/api.svelte';
 
-	let { aliquot, onSave } = $props();
-	let responsiblePerson = $state(null);
-	let saving = $state(false);
-	let error = $state('');
+	let { experiment, onSave = defaultOnSave } = $props();
 
-	async function saveExperiment(event) {
-		event.preventDefault();
-		if (saving) return;
-		const general = Object.fromEntries(new FormData(event.currentTarget));
-		saving = true;
-		error = '';
-		try {
-			const response = await post('infection', {
-				general: { ...general, aliquot_id: aliquot.id, responsible_person: responsiblePerson?.id ?? user.id },
-			});
-			if (!response.ok) throw new Error(`Could not save experiment (${response.status}).`);
-			onSave(await response.json());
-		} catch (cause) {
-			error = cause.message;
-		} finally {
-			saving = false;
+	const fields = [ 'sample_code', 'virus_name', 'virus_strain', 'virus_species', 'virus_genus', 'virus_family', 'virus_order', 'host_name', 'propagation_type', 'propagation_substrate', 'propagation_incubation', 'propagation_expected_effect', 'providing_institution', 'providing_date', 'reference_doi', 'notes'];
+	let batch_details = $state(null);
+	let loading = $state(true);
+
+	let new_sample = $state({
+		id : 0,
+		experiment_id: experiment.id,
+	    sample_code : null,
+	    virus:{
+	        name : null,
+	        strain : null,
+	        species : null,
+	        genus : null,
+	        family : null,
+	        order : null
+	    },
+	    host_name : null,
+	    propagation : {
+	        type : null,
+	        substrate : null,
+	        incubation : null,
+	        expected_effect : null
+	    },
+	    providing_institution : null,
+	    providing_date : null,
+	    reference_doi : null,
+	    notes : null
+	});
+
+	function batchDetailsSaved(batchDetails){
+		batch_details = batchDetails;
+	}
+
+	function defaultOnSave(sample){
+		console.log('defaultOnSave(…)',{sample})
+	}
+
+	async function loadBatchData(){
+		if (experiment){
+			loading = true;
+			const resp = await get(`infection/batch/${experiment.batch}`);
+			if (resp.ok) batch_details = await resp.json();
+			loading = false;
 		}
 	}
+
+	async function onsubmit(ev){
+		ev.stopPropagation();
+		ev.preventDefault();
+		const resp = await post(`infection/experiment/${experiment.id}`, new_sample);
+		if (resp.ok) onSave(await resp.json());
+		// TODO: error handling
+	}
+
+	$effect(loadBatchData);
 </script>
 
-<h1>Add infection experiment</h1>
-<form onsubmit={saveExperiment} onkeydown={ev => {if (ev.key === 'Enter' && ev.target.closest('[data-user-selector]')) ev.preventDefault();}}>
-	<label for="infection-id">ID</label>
-	<input id="infection-id" name="id" maxlength="64" required />
-	<label for="infection-title">Title</label>
-	<input id="infection-title" name="title" maxlength="255" required />
-	<label for="infection-description">Description</label>
-	<textarea id="infection-description" name="description" required></textarea>
-	<label for="infection-date">Date</label>
-	<input id="infection-date" name="date" type="datetime-local" required />
-	<span>Responsible person</span>
-	{#if user.is_admin}
-		<div data-user-selector>
-			<UserSelector bind:user={responsiblePerson} />
-		</div>
-	{:else}
-		<span>{user.name}</span>
-	{/if}
-	<span></span>
-	<button disabled={saving}>Create experiment</button>
-	{#if error}<p class="warn" role="alert">{error}</p>{/if}
-</form>
-
 <style>
-	form { display: grid; grid-template-columns: 1fr 1fr; }
+	form{
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	label{
+		display: block;
+	}
+	h2, textarea{
+		grid-column-end: span 2;
+	}
 </style>
+
+{#if loading}
+Checking Infection Batch Details…
+{:else if batch_details}
+<h1>Add new infection sample</h1>
+<form {onsubmit}>
+	<label>Experiment</label>
+	<span>{experiment.id}: {experiment.title}</span>
+
+	<label>Sample code</label>
+	<input type="text" bind:value={new_sample.sample_code} />
+
+	<h2>Virus</h2>
+	<label>Name</label>
+	<input type="text" bind:value={new_sample.virus.name} />
+
+	<label>Strain</label>
+	<input type="text" bind:value={new_sample.virus.strain} />
+
+	<label>Species</label>
+	<input type="text" bind:value={new_sample.virus.species} />
+
+	<label>Genus</label>
+	<input type="text" bind:value={new_sample.virus.genus} />
+
+	<label>Family</label>
+	<input type="text" bind:value={new_sample.virus.family} />
+
+	<label>Order</label>
+	<input type="text" bind:value={new_sample.virus.order} />
+
+	<h2>Propagation</h2>
+	<label>Type</label>
+	<input type="text" bind:value={new_sample.propagation.type} />
+
+	<label>Substrate</label>
+	<input type="text" bind:value={new_sample.propagation.substrate} />
+
+	<label>Incubation</label>
+	<input type="text" bind:value={new_sample.propagation.incubation} />
+
+	<label>Expected Effect</label>
+	<input type="text" bind:value={new_sample.propagation.expected_effect} />
+
+	<h2>Provision</h2>
+	<label>Providing Institution</label>
+	<input type="text" bind:value={new_sample.providing_institution} />
+
+	<label>Provision Date</label>
+	<input type="date" bind:value={new_sample.providing_date} />
+
+	<label>Reference DOI</label>
+	<input type="text" bind:value={new_sample.reference_doi} />
+
+	<label>Notes:</label>
+	<textarea bind:value={new_sample.notes}></textarea>
+
+	<span></span>
+	<button type="submit">Save</button>
+</form>
+{:else}
+<BatchForm batch_id={experiment.batch} onSave={batchDetailsSaved} />
+{/if}

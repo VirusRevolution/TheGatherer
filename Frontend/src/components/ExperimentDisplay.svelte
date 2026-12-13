@@ -2,34 +2,20 @@
 	import BatchDisplay      from './BatchDisplay.svelte';
 	import Experiments       from './Experiments.svelte';
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
-	import Overlay           from './Overlay.svelte';
+	import InfectionExperiments from './InfectionExperiments.svelte';
 	import Sequences         from './Sequences.svelte';
 	import SequencingDisplay from './SequencingDisplay.svelte';
-	import SequencingForm    from './SequencingForm.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
 
 	let { experiment } = $props();
-    let overlay = $state(null);
     let detail = $state({
         type : null,
         data : null
     });
 
-    function addSeq(ev){
-        overlay = 'sequence';
-    }
-
     function displaySequencing(sequencing){
         detail.type = 'seq';
         detail.data = sequencing;
-    }
-
-    function overlayClosed(ev){
-        overlay = null;
-    }
-
-    function sequenceSaved(sequence){
-        overlay = null;
     }
 
     function resetOnExperimentChange(){
@@ -74,15 +60,8 @@
     </table>
     <p>{experiment.description}</p>
 
-    <button onclick={addSeq} >Add Sequencing data</button>
-
-    {#if overlay}
-    <Overlay {overlayClosed}>
-        <SequencingForm {experiment} onSave={sequenceSaved} />
-    </Overlay>
-    {/if}
-
     <Sequences {experiment} {displaySequencing} />
+    <InfectionExperiments {experiment} />
 </section>
 
 {#if detail.type == 'seq'}

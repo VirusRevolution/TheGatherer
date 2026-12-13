@@ -1,8 +1,11 @@
 from logging import getLogger
+
+from pydantic import BaseModel
+
 from database.constants    import *
 from database.infection_api import InfectionExperimentDB
-from model.base import UserId
-from model.infection import InfectionBatchDetails, Sample
+from model.base import BatchId, ExperimentId, UserId
+from model.infection import InfectionBatchDetails, Sample, Virus, Propagation
 from pymysql.cursors import DictCursor
 
 LOG = getLogger("MariaDB/Infection")
@@ -71,12 +74,6 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         cursor.execute(sql)
         LOG.debug(f"{TABLE_INFECTION_SAMPLE_FILES} table created or already exists")
 
-    @staticmethod
-    def _infection_batch_from_row(row: dict) -> InfectionBatchDetails:
-        for column in (MATERIAL_VOLUME, TITER):
-            if row[column] is not None:
-                row[column] = str(row[column])
-        return InfectionBatch.model_validate(row)
 
     def list_infection_batches(self, batch_id: str) -> list[InfectionBatchDetails]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
@@ -122,26 +119,21 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sql = f"INSERT INTO {table} ({columns}) VALUES ({values})"
             cursor.executemany(sql, rows)
 
-    def add_infection_sample(self, experiment_id: str, sample: SampleInformation, owner: UserId | None) -> bool:
+    def add_infection_sample(self, experiment_id: str, sample: Sample, owner: UserId | None) -> Sample:
         data = sample.model_dump()
+        data.pop('files')
+        data.pop(ID)
+        data.update({f"propagation_{key}": value for key, value in data.pop('propagation').items()})
+        data.update({f"virus_{key}": value for key, value in data.pop(VIRUS, {}).items()})
         columns = ", ".join(data)
         values = ", ".join(f"%({column})s" for column in data)
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(f"""
-                    INSERT INTO {TABLE_INFECTION_SAMPLES} ({EXPERIMENT_ID}, {columns})
-                    SELECT e.id, {values}
-                    FROM {TABLE_INFECTION_EXPERIMENTS} AS e
-                    JOIN {TABLE_ALIQUOTS} AS a ON a.id = %(aliquot_id)s
-                    JOIN {TABLE_INFECTION_BATCHES} AS b ON b.{BATCH_NUMBER} = %(batch_id)s
-                        AND b.{BATCH_ID} = a.{BATCH_ID}
-                    WHERE e.id = %({EXPERIMENT_ID})s
-                        AND (%(owner)s IS NULL OR e.{RESPONSIBLE} = %(owner)s)
-                """, data | {EXPERIMENT_ID: experiment_id, "owner": owner})
-                inserted = cursor.rowcount == 1
+                cursor.execute(f"INSERT INTO {TABLE_INFECTION_SAMPLES} ({columns}) VALUES ({values})", data)
+                sample.id = cursor.lastrowid
             connection.commit()
-            return inserted
+            return sample
         except Exception:
             connection.rollback()
             raise
@@ -237,3 +229,36 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         except Exception:
             connection.rollback()
             raise
+
+    def get_batch_details(self, batch_id: BatchId) -> InfectionBatchDetails | None:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s"
+            cursor.execute(query, (batch_id,))
+            if cursor.rowcount < 1:
+                return None
+            return self._infection_batch_from_row(cursor.fetchone())
+
+    def list_samples(self, experiment_id: ExperimentId) -> list[Sample]:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
+            cursor.execute(query, (experiment_id,))
+            return [ self._infection_sample_from_row(row) for row in cursor.fetchall() ]
+
+    @staticmethod
+    def _infection_batch_from_row(row: dict) -> InfectionBatchDetails:
+        for column in (MATERIAL_VOLUME, TITER):
+            if row[column] is not None:
+                row[column] = str(row[column])
+        return InfectionBatchDetails.model_validate(row)
+
+    @staticmethod
+    def _infection_sample_from_row(row: dict) -> Sample:
+        virus_data = { k[6:]: v for (k,v) in row.items() if k.startswith('virus_')}
+        row[VIRUS] = Virus.model_validate(virus_data)
+
+        prop_data = { k[12:]: v for (k,v) in row.items() if k.startswith('propagation_')}
+        row['propagation'] = Propagation.model_validate(prop_data)
+
+        return Sample.model_validate(row)

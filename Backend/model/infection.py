@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from model.base import BatchId, CreationTime, ExperimentId, FileId
 
 class InfectionBatchDetails(BaseModel):
-    batch: BatchId
+    batch_id: BatchId
     batch_number: str
     batch_prep_date: datetime | None = None
     cell_culture_passage: str | None = None
@@ -36,8 +36,8 @@ class Propagation(BaseModel):
     expected_effect: str | None = None
 
 class Sample(BaseModel):
-    id: str
-    experiment: ExperimentId
+    id: int
+    experiment_id: ExperimentId
     sample_code: str
     virus: Virus
     propagation: Propagation
@@ -46,4 +46,4 @@ class Sample(BaseModel):
     providing_date: datetime | None = None
     reference_doi: str | None = None
     notes: str | None = None
-    files: list[FileId]
+    files: list[FileId] = []

@@ -34,7 +34,7 @@ if __name__ == "__main__":
     app = FastAPI()
     app.include_router(API(),                                     prefix="/api")
     app.include_router(BatchApi(session_manager, database),       prefix="/api/batch")
-    app.include_router(InfectionExperimentAPI(session_manager, database), prefix="/api/infection")
+    app.include_router(InfectionExperimentAPI(session_manager, database, database), prefix="/api/infection")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(SessionAPI(session_manager),               prefix="/api/session")
     app.include_router(SequencingAPI(session_manager, database, database), prefix="/api/sequencing")

@@ -38,7 +38,6 @@
     </table>
 
     <Experiments {aliquot} bind:selected={experiment} />
-    <InfectionExperiments {aliquot} />
 </section>
 
 {#if experiment}

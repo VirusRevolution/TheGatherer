@@ -1,5 +1,5 @@
 from database.constants import not_implemented
-from model.base import UserId
+from model.base import BatchId, ExperimentId, UserId
 from model.infection import InfectionBatchDetails, Sample
 
 class InfectionExperimentDB:
@@ -13,16 +13,16 @@ class InfectionExperimentDB:
     def _create_infection_tables(self):
         not_implemented()
 
-    def list_infection_batches(self, batch_id: str) -> list[InfectionBatch]:
+    def list_infection_batches(self, batch_id: str) -> list[InfectionBatchDetails]:
         not_implemented()
 
-    def create_infection_batch(self, batch: InfectionBatch) -> InfectionBatch:
+    def create_infection_batch(self, batch: InfectionBatchDetails) -> InfectionBatchDetails:
         not_implemented()
 
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
         not_implemented()
 
-    def add_infection_sample(self, experiment_id: str, sample: SampleInformation, owner: UserId | None) -> bool:
+    def add_infection_sample(self, experiment_id: str, sample: Sample, owner: UserId | None) -> bool:
         not_implemented()
 
     def get_infection_experiment(self, experiment_id: str) -> InfectionExperiment | None:
@@ -35,4 +35,10 @@ class InfectionExperimentDB:
         not_implemented()
 
     def delete_infection_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
+        not_implemented()
+
+    def get_batch_details(self, batch_id: BatchId) -> InfectionBatchDetails | None:
+        not_implemented()
+
+    def list_samples(self, experiment_id: ExperimentId):
         not_implemented()
