@@ -1,6 +1,7 @@
 <script>
 	import Aliquots from './Aliquots.svelte';
 	import AliquotDisplay from './AliquotDisplay.svelte';
+	import InfectionBatchDisplay from './InfectionBatchDisplay.svelte';
 	import InfectionExperiments from './InfectionExperiments.svelte';
 	import UserDisplay from './UserDisplay.svelte';
 	let { batch } = $props();
@@ -34,6 +35,8 @@
             </tr>
         </tbody>
     </table>
+
+    <InfectionBatchDisplay {batch} />
 
     <Aliquots {batch} bind:selected={aliquot} />
 </section>
