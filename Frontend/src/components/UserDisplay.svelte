@@ -6,7 +6,7 @@
 </script>
 
 {#await userPromise}
-<span>loading user data…</span>
+<span>id</span>
 {:then user}
 <span>{user.name} ({user.id})</span>
 {:catch error}

@@ -1,9 +1,11 @@
 from logging import getLogger
 
+from pymysql.cursors import DictCursor
+
 from database.constants import TABLE_FILES, ID, NAME, DESCRIPTION, CREATION_TIME_COLUMN, UPLOADER, UPLOADER_REF, \
     CREATION_TIME
 from database.file_api import FileDB
-from model.base import File
+from model.base import File, FileId
 
 LOG = getLogger("MariaDB/Files")
 
@@ -28,3 +30,12 @@ class FileMixin(FileDB):
             file.date = cursor.fetchone()[0]
             connection.commit()
         return file
+
+    def get_files(self, file_ids: list[FileId]) -> list[File]:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            placeholders = ",".join(["%s"] * len(file_ids))
+            sql = f"SELECT * FROM {TABLE_FILES} WHERE {ID} IN ({placeholders})"
+            cursor.execute(sql, tuple(file_ids))
+            rows = cursor.fetchall()
+        return [File(id=row[ID], name=row[NAME], description=row[DESCRIPTION], uploader=row[UPLOADER], date=row[CREATION_TIME]) for row in rows]
