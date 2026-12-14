@@ -3,7 +3,7 @@ from database.sequencing_api import SequencingDB
 from database.top_level_api  import TopLevelDB
 from fastapi                 import APIRouter, Depends, HTTPException, status
 from model.base              import ExperimentId, UserId
-from model.sequencing        import SequencingExperiment
+from model.sequencing        import SequencingExperiment, Sample
 from model.user              import SessionData, User
 from pymysql.err             import IntegrityError
 from session.manager         import SessionManager
@@ -27,6 +27,17 @@ class SequencingAPI(APIRouter):
             self.check_experiment_access(session.user, sequencing.experiment)
             try:
                 return self._sequencing_db.create_experiment(sequencing)
+            except IntegrityError as error:
+                self._raise_integrity_error(error)
+
+        def add_sample(sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            self.check_experiment_access(session.user, sample.experiment)
+            if not sample.id.strip():
+                raise HTTPException(422, "Enter a sample name")
+            try:
+                return self._sequencing_db.add_sample(sample)
+            except LookupError as error:
+                raise HTTPException(404, "Sequencing record does not exist") from error
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
@@ -56,6 +67,7 @@ class SequencingAPI(APIRouter):
 
         self.add_api_route("",list_experiments,methods=[GET],response_model=list[SequencingExperiment])
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
+        self.add_api_route("/samples", add_sample, methods=[POST], status_code=201)
         self.add_api_route("/{experiment_id}",get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)

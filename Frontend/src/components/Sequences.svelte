@@ -17,7 +17,8 @@
 		if (resp.ok) sequencing = await resp.json();
 	}
 
-	function onclick(ev){
+	async function onclick(){
+		await load();
 		selected = sequencing;
 		displaySequencing(sequencing);
 	}

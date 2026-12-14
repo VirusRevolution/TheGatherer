@@ -51,6 +51,20 @@ class SequencingMixin(SequencingDB):
             traceback.print_exc()
             raise
 
+    def add_sample(self, sample: Sample) -> Sample:
+        connection = self.connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(f"SELECT 1 FROM {TABLE_SEQUENCING_PREPARATIONS} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (sample.experiment,),)
+                if cursor.fetchone() is None:
+                    raise LookupError(sample.experiment)
+                self._insert_samples(cursor, sample.experiment, [sample])
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        return sample
+
     def get_sequencing_experiment(self, experiment_id: str) -> SequencingExperiment | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
             return self._load_sequencing_experiment(cursor, experiment_id)
@@ -63,7 +77,10 @@ class SequencingMixin(SequencingDB):
         cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_PREPARATIONS} ({EXPERIMENT_ID}, {EXTRACTION_METHOD}, {LIBRARY_PREP}) VALUES (%s, %s, %s)", (sequencing.experiment, preparation.extraction_method, preparation.library_preparation,))
         cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_STRATEGIES}   ({EXPERIMENT_ID}, {SEQUENCER}, {NOTES}, {R1}, {R2}, {I1}, {I2}) VALUES (%s, %s, %s, %s, %s, %s, %s)", (sequencing.experiment, strategy.sequencer, strategy.notes, strategy.r1, strategy.r2, strategy.i1, strategy.i2))
 
-        for sample in sequencing.samples:
+        self._insert_samples(cursor, sequencing.experiment, sequencing.samples)
+
+    def _insert_samples(self, cursor, experiment_id: str, samples: list[Sample]) -> None:
+        for sample in samples:
             cursor.execute(
                 f"""
                 INSERT INTO {TABLE_SEQUENCING_SAMPLES} (
@@ -73,7 +90,7 @@ class SequencingMixin(SequencingDB):
                 """,
                 (
                     sample.id,
-                    sequencing.experiment,
+                    experiment_id,
                     sample.number,
                     sample.run_id,
                     sample.host_species,
@@ -130,6 +147,7 @@ class SequencingMixin(SequencingDB):
                     ratio_260_280=row[RATIO_260_280],
                     ratio_260_230=row[RATIO_260_230],
                     notes=row[NOTES],
+                    files=[]
                 )
             )
 

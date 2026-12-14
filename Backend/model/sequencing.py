@@ -36,16 +36,9 @@ class Sample(BaseModel):
 
     @model_validator(mode="after")
     def require_at_least_one_value(self):
-        has_timepoint_value = self.age_timepoint_value is not None
-        has_timepoint_unit = bool(
-            self.age_timepoint_unit and self.age_timepoint_unit.strip()
-        )
-        if has_timepoint_value != has_timepoint_unit:
-            raise ValueError("Age/timepoint requires both a value and a unit")
-
         if not any(
             value is not None and (not isinstance(value, str) or value.strip())
-            for value in self.model_dump().values()
+            for value in self.model_dump(exclude={"id", "experiment", "files"}).values()
         ):
             raise ValueError("A sample needs at least one populated field")
         return self
