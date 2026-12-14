@@ -1,22 +1,30 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+
+import model.base
 from constants.misc import DELETE, GET, POST, PUT
+from database.file_api import FileDB
 from database.infection_api import InfectionExperimentDB
 from database.top_level_api import TopLevelDB
-from model.base import BatchId, Experiment, ExperimentId
+from filestore.filestore import FileStore
+from model.base import BatchId, Experiment, ExperimentId, FileId, SampleId
 from model.infection import InfectionBatchDetails, Sample
 from model.user import SessionData
-from pymysql.err import IntegrityError
 from session.manager import SessionManager
 from typing import Annotated
 
 class InfectionExperimentAPI(APIRouter):
 
-    def __init__(self, session_manager: SessionManager, infection_experiments: InfectionExperimentDB, top_levels: TopLevelDB):
+    def __init__(self,
+                 session_manager: SessionManager,
+                 file_db: FileDB,
+                 infection_experiments: InfectionExperimentDB,
+                 top_levels: TopLevelDB,
+                 store: FileStore):
         super().__init__()
         self.infection_experiments = infection_experiments
         self.top_levels = top_levels
-
-
+        self.files = store
+        self.file_db = file_db
 
         def add_sample(experiment_id: ExperimentId, sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
             experiment = self._get_experiment_or_404(experiment_id)
@@ -45,11 +53,21 @@ class InfectionExperimentAPI(APIRouter):
             self._require_owner_or_admin(batch.responsible_person, session)
             return self.infection_experiments.create_infection_batch(details)
 
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: SampleId, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            sample = self.infection_experiments.get_sample(sample_id, experiment_id)
+            if not sample:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
+            file_id = await self.files.store(file, batch_id=experiment.batch, aliquot_id=None, experiment_id=experiment.id)
+            file = self.file_db.store(model.base.File(id=file_id, name=file.filename or file_id, description=description, date=None, uploader=session.user.id))
+            return self.infection_experiments.add_sample_file(sample, file)
 
         self.add_api_route("/batch/{batch_id}", get_batch_details, methods=[GET])
         self.add_api_route("/batch/{batch_id}", save_batch_details, methods=[POST], status_code=status.HTTP_201_CREATED)
         self.add_api_route("/experiment/{experiment_id}", get_samples, methods=[GET])
         self.add_api_route("/experiment/{experiment_id}", add_sample, methods=[POST], status_code=status.HTTP_201_CREATED)
+        self.add_api_route("/experiment/{experiment_id}/sample/{sample_id}", add_sample_file, methods=["POST"], )
 
     def _get_experiment_or_404(self, experiment_id: ExperimentId) -> Experiment:
         experiment = self.top_levels.get_experiment(experiment_id)

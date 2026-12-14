@@ -94,6 +94,9 @@ TOTAL_VOLUME       = "total_volume"
 TREATMENT          = "treatment"
 TREATMENT_GENOTYPE = "treatment_genotype"
 
+UPLOADER           = "uploader"
+UPLOADER_REF       = f"{UPLOADER} VARCHAR(255) NOT NULL REFERENCES {TABLE_USERS}({ID}) ON DELETE CASCADE"
+
 VIRUS         = "virus"
 VIRUS_SPECIES = "virus_species"
 VIRUS_STRAIN  = "virus_strain"

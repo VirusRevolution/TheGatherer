@@ -3,14 +3,25 @@
     import FileForm from './FileForm.svelte';
 
     let { sample } = $props();
+    let files = $derived(loadFiles);
     let overlay = $state(false);
     const context = {
         experiment : sample.experiment_id,
         infection_sample : sample.id
     }
 
+    async function loadFiles(){
+// TODO
+    }
+
     function onclick() {
         overlay = true;
+    }
+
+    function onUpload(changedSample) {
+        sample.files = changedSample.files;
+        overlay = false;
+        console.log(sample.files);
     }
 
     function overlayClosed(){
@@ -90,10 +101,33 @@
         </tbody>
     </table>
     <p>{sample.notes}</p>
+    <hr/>
+    <table>
+        <thead>
+            <tr>
+                <th>File name</th>
+                <th>ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {#each sample.files as file}
+            <tr>
+                <td></td>
+                <td>{file}</td>
+            </tr>
+            {/each}
+        </tbody>
+    </table>
 </section>
 
 {#if overlay}
 <Overlay {overlayClosed} >
-    <FileForm caption="Add file to sample {sample.id}" {context} />
+    <FileForm caption="Add file to sample {sample.id}" target="infection/experiment/{sample.experiment_id}/sample/{sample.id}" {onUpload} />
 </Overlay>
 {/if}
+
+<pre>
+    <code>
+        {JSON.stringify(sample, null, 2)}
+    </code>
+</pre>

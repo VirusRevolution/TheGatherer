@@ -40,4 +40,5 @@ class File(BaseModel):
     id: Hash
     name: str
     description: str
-    date: CreationTime
+    date: CreationTime | None
+    uploader: UserId

@@ -1,17 +1,18 @@
 import hashlib
-import re
 import uuid
 from pathlib import Path
 
 from fastapi import UploadFile
 
 from filestore.filestore import FileStore
+from model.base import AliquotId, BatchId, ExperimentId, FileId
+
 
 class LocalFileStore(FileStore):
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
 
-    async def store(self, file: UploadFile, batch_id: BatchId, aliquot_id: AliquotId | None, experiment_id: ExperimentId | None) -> str:
+    async def store(self, file: UploadFile, batch_id: BatchId, aliquot_id: AliquotId | None, experiment_id: ExperimentId | None) -> FileId:
         initial_name = str(uuid.uuid4())
         bucket = f"{batch_id}/001"
         path = initial_name

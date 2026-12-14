@@ -1,6 +1,6 @@
 <script>
     import { post } from '../lib/api.svelte';
-    let { caption = 'Upload file', context = {} } = $props();
+    let { caption = 'Upload file', target, onUpload = f => {} } = $props();
     let file = $state(null);
     let description = $state(null);
     let status = '';
@@ -19,18 +19,14 @@
       const formData = new FormData();
       formData.append('file', file);
       formData.append('description', description);
-      formData.append('context', JSON.stringify(context));
       submitting = true;
       status = '';
 
       try {
-        const response = await post('file', formData);
-        console.log({response});
+        const response = await post(target, formData);
 
-        if (!response.ok) {
-          throw new Error(`Upload failed (${response.status})`);
-        }
-
+        if (!response.ok) throw new Error(`Upload failed (${response.status})`);
+        onUpload(await response.json())
         status = 'Upload complete.';
         file = null;
         description = null;
@@ -72,6 +68,6 @@
 
 <pre>
     <code>
-        {JSON.stringify({context,file,submitting}, null, 2)}
+        {JSON.stringify({target,file,submitting}, null, 2)}
     </code>
 </pre>

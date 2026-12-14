@@ -1,10 +1,7 @@
 from logging import getLogger
-
-from pydantic import BaseModel
-
 from database.constants    import *
 from database.infection_api import InfectionExperimentDB
-from model.base import BatchId, ExperimentId, UserId
+from model.base import BatchId, ExperimentId, File, SampleId, UserId
 from model.infection import InfectionBatchDetails, Sample, Virus, Propagation
 from pymysql.cursors import DictCursor
 
@@ -244,7 +241,41 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
             cursor.execute(query, (experiment_id,))
-            return [ self._infection_sample_from_row(row) for row in cursor.fetchall() ]
+
+            samples = [ self._infection_sample_from_row(row) for row in cursor.fetchall() ]
+
+            return self._load_sample_files(cursor, samples)
+
+    def _load_sample_files(self, cursor, samples: list[Sample]):
+        sample_map = { sample.id: sample for sample in samples }
+
+        marks = ', '.join([ '%s'] * len(samples))
+        query = f"SELECT * FROM {TABLE_INFECTION_SAMPLE_FILES} WHERE {SAMPLE} IN ({marks})"
+        cursor.execute(query, [s.id for s in samples])
+        for row in cursor.fetchall():
+            sample = sample_map[row[SAMPLE]]
+            sample.files.append(row[FILE])
+
+        return samples
+
+    def get_sample(self, sample_id: SampleId, experiment_id: ExperimentId) -> Sample | None:
+        connection = self.connection()
+        with connection.cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE {EXPERIMENT_ID} = %s AND {ID} = %s"
+            cursor.execute(query, (experiment_id, sample_id))
+            if cursor.rowcount < 1:
+                return None
+            sample = self._infection_sample_from_row(cursor.fetchone())
+            return self._load_sample_files(cursor, [sample])[0]
+
+    def add_sample_file(self, sample: Sample, file: File) -> Sample:
+        connection = self.connection()
+        with connection.cursor() as cursor:
+            query = f"INSERT INTO {TABLE_INFECTION_SAMPLE_FILES} ({SAMPLE}, {FILE}) VALUES (%s, %s)"
+            cursor.execute(query, (sample.id, file.id))
+            connection.commit()
+            sample.files.append(file.id)
+            return sample
 
     @staticmethod
     def _infection_batch_from_row(row: dict) -> InfectionBatchDetails:
