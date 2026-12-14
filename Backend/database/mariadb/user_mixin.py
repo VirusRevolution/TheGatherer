@@ -29,6 +29,7 @@ class UserMixin(UserDB):
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"INSERT INTO {TABLE_USERS} ({ID}, {NAME}) VALUES (%s, %s)", (user.id, user.name))
+            connection.commit()
             return User(id=user.id, name=user.name, projects=[], is_admin=False)
 
     def find_users(self, key: str) -> list[User]:
