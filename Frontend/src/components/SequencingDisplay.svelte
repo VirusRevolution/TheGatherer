@@ -7,9 +7,17 @@
         max-width: 50vw;
         text-align: justify;
     }
-    thead th, td {
-        padding-right: 40px;
+    tr:nth-child(n+2) th {
+        text-align: right;
     }
+    td {
+        text-align: left;
+        padding-right: 20px;
+    }
+    table {
+      border-spacing: 10px 0;
+    }
+
 </style>
 
 <section class="sequencing">
@@ -18,8 +26,8 @@
         <thead>
             <tr>
                 <th colspan="2">Preparation</th>
-                <th colspan="2">Strategy</th>
-                <th>Notes</th>
+                <th colspan="3">Strategy</th>
+
             </tr>
         </thead>
         <tbody>
@@ -28,13 +36,14 @@
                 <td>{sequencing.preparation.extraction_method}</td>
                 <th>Sequencer</th>
                 <td>{sequencing.strategy.sequencer}</td>
-                <td class="notes" rowspan="5">{sequencing.strategy.notes}</td>
+                <th>Notes</th>
             </tr>
             <tr>
                 <th>Library Preparation</th>
                 <td>{sequencing.preparation.library_preparation}</td>
                 <th>R1</th>
                 <td>{sequencing.strategy.r1}</td>
+                <td class="notes" rowspan="5">{sequencing.strategy.notes}</td>
             </tr>
             <tr>
                 <td colspan="2"></td>

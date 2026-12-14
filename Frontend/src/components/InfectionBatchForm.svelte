@@ -7,10 +7,10 @@
 
 	const fields = [
 		['batch_number', 'Batch Number'],
-		['batch_prep_date', 'Preparation date', 'datetime-local'],
+		['batch_prep_date', 'Preparation date', 'date'],
 		['cell_culture_passage', 'Cell culture passage'],
 		['material_type', 'Material type'],
-		['material_volume', 'Material volume (mL)', 'number', '1'],
+		['material_volume', 'Material volume', 'number', '1', 'mL'],
 		['physical_state', 'Physical state'],
 		['reconstitution_method', 'Reconstitution method'],
 		['culture_medium', 'Culture medium'],
@@ -42,17 +42,33 @@
 	}
 </script>
 
+<style>
+	form {
+		display: grid;
+		grid-template-columns: 1fr 1fr 1fr;
+		gap: 0.5rem;
+		max-height: 65vh;
+		overflow-y: auto;
+	}
+	form>*:nth-child(3n-2){
+		text-align: right;
+	}
+	form>*:nth-child(3n){
+		text-align: left;
+	}
+</style>
+
 <h2>Add infection batch details</h2>
 <form onsubmit={saveBatch}>
-	<span>Batch</span><span>{batch_id}</span>
-	{#each fields as [name, label, type, step] (name)}
+	<span>Batch</span>
+	<span>{batch_id}</span>
+	<span></span>
+	{#each fields as [name, label, type, step, unit] (name)}
 		<label for={name}>{label}</label>
 		<input id={name} {name} type={type ?? 'text'} {step} />
+		<span>{unit}</span>
 	{/each}
 	<span></span><button disabled={saving}>Save batch details</button>
 	{#if error}<p class="warn" role="alert">{error}</p>{/if}
 </form>
 
-<style>
-	form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; max-height: 65vh; overflow-y: auto; }
-</style>

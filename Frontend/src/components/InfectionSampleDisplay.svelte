@@ -2,6 +2,19 @@
     let { sample } = $props();
 </script>
 
+<style>
+    tr:nth-child(n+2) th {
+        text-align: right;
+    }
+    td {
+        text-align: left;
+        padding-right: 20px;
+    }
+    table {
+      border-spacing: 10px 0;
+    }
+</style>
+
 <section>
     <h1>Infection Experiment: Sample {sample.id}</h1>
     <table>
