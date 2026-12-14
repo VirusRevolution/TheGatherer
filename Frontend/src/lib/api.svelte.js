@@ -28,13 +28,16 @@ export function get(endpoint){
 	})
 }
 
-export function post(endpoint,data){
-	return fetch(api_base+endpoint,{
+export function post(endpoint, data){
+	// this will send data as JSON, unless it is FormData. In that case, it will be sent as multipart
+	const isFormData = data instanceof FormData;
+	console.log('posting ',data);
+	const options = {
 		credentials: 'include',
-		method: 'POST',
-		headers: {
-			"Content-Type": "application/json"
-		},
-		body: JSON.stringify(data)
-	})
+		method:      'POST',
+		body:        isFormData ? data : JSON.stringify(data)
+	};
+	if (!isFormData) options.headers = { "Content-Type": "application/json" };
+	console.log({options});
+	return fetch(api_base+endpoint, options);
 }

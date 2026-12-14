@@ -1,5 +1,21 @@
 <script>
+    import Overlay from './Overlay.svelte';
+    import FileForm from './FileForm.svelte';
+
     let { sample } = $props();
+    let overlay = $state(false);
+    const context = {
+        experiment : sample.experiment_id,
+        infection_sample : sample.id
+    }
+
+    function onclick() {
+        overlay = true;
+    }
+
+    function overlayClosed(){
+        overlay = false;
+    }
 </script>
 
 <style>
@@ -67,8 +83,17 @@
                 <td>{sample.reference_doi}</td>
                 <th>Order</th>
                 <td>{sample.virus.order}</td>
+                <td rowspan="2">
+                    <button {onclick}>Add file</button>
+                </td>
             </tr>
         </tbody>
     </table>
     <p>{sample.notes}</p>
 </section>
+
+{#if overlay}
+<Overlay {overlayClosed} >
+    <FileForm caption="Add file to sample {sample.id}" {context} />
+</Overlay>
+{/if}

@@ -1,11 +1,10 @@
-from fastapi          import APIRouter, Depends, HTTPException, status
-
-from constants.misc import DELETE, GET, POST
+from fastapi              import APIRouter, Depends, HTTPException, status
+from constants.misc       import DELETE, GET, POST
 from database.project_api import ProjectDB
-from model.requests import AddPermissionRequest, DeletePermissionRequest
-from model.user import SessionData
-from session.manager  import SessionManager
-from typing           import Annotated
+from model.requests       import AddPermissionRequest, DeletePermissionRequest
+from model.user           import SessionData
+from session.manager      import SessionManager
+from typing               import Annotated
 
 
 

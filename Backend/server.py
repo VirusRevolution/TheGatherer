@@ -6,6 +6,9 @@ from database.mariadb.maria_db import MariaDB
 from logging                   import DEBUG, getLogger
 from fastapi                   import FastAPI
 from fastapi.middleware.cors   import CORSMiddleware
+
+from filestore.api import FileApi
+from filestore.s3_store import S3Store
 from frontend.handler          import Frontend
 from infection_experiments.api import InfectionExperimentAPI
 from project_manager.api       import ProjectManager
@@ -31,9 +34,11 @@ if __name__ == "__main__":
 
     database = MariaDB()
     session_manager = SessionManager(database)
+    s3 = S3Store()
     app = FastAPI()
     app.include_router(API(),                                     prefix="/api")
     app.include_router(BatchApi(session_manager, database),       prefix="/api/batch")
+    app.include_router(FileApi(session_manager, database, database, s3),                  prefix="/api/file")
     app.include_router(InfectionExperimentAPI(session_manager, database, database), prefix="/api/infection")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(SessionAPI(session_manager),               prefix="/api/session")

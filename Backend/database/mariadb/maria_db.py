@@ -1,11 +1,10 @@
 import threading
-from concurrent.futures import thread
 from socket import gaierror
 
 import pymysql
 from config.config                     import config
 from database.constants                import *
-from database.infection_api            import InfectionExperimentDB
+from database.mariadb.file_mixin import FileMixin
 from database.mariadb.infection_mixin  import InfectionExperimentMixin
 from database.mariadb.project_mixin    import ProjectMixin
 from database.mariadb.sequencing_mixin import SequencingMixin
@@ -19,7 +18,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(InfectionExperimentMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
