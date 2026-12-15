@@ -40,6 +40,15 @@ This will
 
 After the Database has been initialized, executing `m̀ake local_database` is sufficient to re-launch the database without initializing it again
 
+## Start S3 service for development
+
+As the Software is intended to finally store files in S3 buckets, an corresponding implementation was added in [Backend/filestore/s3_store](Backend/filestore/s3_store.py).
+To make use of this during development, it is possible to launch a local S3 service ([seaweed]) in a podman container: `make local_s3`.
+
+The seaweed container uses the storage path from the [config.yml] in the repository root and the credentials from [Backend/config.yml].
+
+This service is also spawned, when `make` is called without other arguments.
+
 ## Starting the _Frontend_ in development mode
 
 When you want to run the Backend from the IDE of you choice and only need to run the **Frontend** in a container, you can issue `make local_frontend` from a terminal at the repository root.
@@ -55,12 +64,13 @@ To launch both, a development instance of the _Frontend_ and the _Backend_ in a 
 
 The Backend will be run at http://localhost:8000 (presenting the latest compiled frontend version), while the development instance of the Frontend will be available at http://localhost:5173. 
 
-## Launch Database, Backend and Frontend with one command
+## Launch Database, S3 service, Backend, and Frontend with one command
 
 * open a terminal at the project root
 * issue `make`
     * this will create a podman network *the_gatherer_net*, so the containers can communicate with each other
     * launch [mariadb] in a container
+    * launch [seaweed] in a container
     * build an image containing a python runtime
     * launch a container with the python runtime and the code mounted into it 
 
@@ -71,4 +81,5 @@ The Backend will be run at http://localhost:8000 (presenting the latest compiled
 [make]: https://www.gnu.org/software/make
 [mariadb]: https://mariadb.org
 [podman]: https://podman.io
+[seaweed]: https://github.com/seaweedfs/seaweedfs
 [yq]: https://github.com/kislyuk/yq
