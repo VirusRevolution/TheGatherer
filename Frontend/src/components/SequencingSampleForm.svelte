@@ -52,19 +52,6 @@
     }
 </script>
 
-<h2>Add sequencing sample</h2>
-<form onsubmit={saveSample}>
-    {#each fields as [key, label, step, required] (key)}
-        <label>
-            {label}
-            <input name={key} type={step ? 'number' : 'text'} {step} {required}
-                min={key === 'age' ? 0 : undefined} />
-        </label>
-    {/each}
-    <button type="submit" disabled={saving}>Save sample</button>
-    {#if error}<p role="alert">{error}</p>{/if}
-</form>
-
 <style>
     form {
         display: grid;
@@ -72,7 +59,7 @@
         width: min(36rem, 85vw);
         max-height: 70vh;
         overflow: auto;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr 1fr;
     }
     input {
         display: block;
@@ -80,3 +67,17 @@
         box-sizing: border-box;
     }
 </style>
+
+<h2>Add sequencing sample</h2>
+<form onsubmit={saveSample}>
+    {#each fields as [key, label, step, required] (key)}
+        <label>
+            {label}
+            <input name={key} type={step ? 'number' : 'text'} {step} {required} min={key === 'age' ? 0 : undefined} />
+        </label>
+    {/each}
+    <span></span>
+    <button type="submit" disabled={saving}>Save sample</button>
+    {#if error}<p role="alert">{error}</p>{/if}
+</form>
+
