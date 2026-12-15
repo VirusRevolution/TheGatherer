@@ -26,7 +26,7 @@
         const response = await post(target, formData);
 
         if (!response.ok) throw new Error(`Upload failed (${response.status})`);
-        onUpload(await response.json())
+        onUpload(await response.json());
         status = 'Upload complete.';
         file = null;
         description = null;
