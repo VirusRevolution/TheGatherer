@@ -1,3 +1,8 @@
+@font-face {
+	font-family: "awesome";
+	src: url("/src/assets/fontawesome-webfont.woff");
+}
+
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -115,6 +120,12 @@ section.experiment{
 }
 section.sequencing{
 	border-top: 1px solid gold;
+}
+
+.symbol {
+	font-family: awesome;
+	font-size: 14px;
+	font-weight: normal;
 }
 
 @media (prefers-color-scheme: light) {
