@@ -3,79 +3,79 @@ This repository aims to develop a data collection platform for the VirusRevoluti
 
 It contains two subprojects: [Backend] and [Frontend]
 
-## Container-driven development
+Keep the following consistent between the two files (the `Makefile` and the Backend rely on this):
 
-For local development you can launch all parts (Frontend + Backend + Database) in a container. 
+- The database name, user and password in `Backend/config.yml` must match what the database container is initialized with (the `Makefile` reads them from `Backend/config.yml`).
+- The S3 endpoint/credentials in `Backend/config.yml` must match the local S3 (seaweed) container.
 
-### Prerequisites
+## Quick start
 
-To launch the two containers (Code + DB), you need to install the following tools:
+Work from the root of the repository.
 
-* [podman] - container runtime
-* [yq] to read configuration from yaml files (should be available from you distributions package repository)
-* [make] for orchestration (should be available from you distributions package repository) 
+1. **Provide configuration** (see [How configuration works](#how-configuration-works)).
+2. **Initialize the database** (first run only):
 
-> We use a Makefile instead of a `compose.yaml` because with that, we can read configuration from config.yml, which is not possible (?) with compose alone.
+   ```bash
+   make db_init
+   ```
 
-## Provide configuration
+   This starts the MariaDB container and creates the database and user defined in `Backend/config.yml`.
 
-Copy the file `config.yml.template` to `config.yml`in the repository root and edit it to fulfill your needs.
+3. **Start the full development environment**:
 
-The same needs to be done for `config.yml.template` in the **Backend** directory.
+   ```bash
+   make
+   ```
 
-## First time _Database initialization_
+   This brings up the database, the local S3 service, and a container running both the Frontend and the Backend.
 
-If you run the containers the first time, you will need to initialize the database in the corresponding container.
+4. **Open the app in your browser**:
 
-Then launch `m̀ake db_init` in a terminal at the root of the repository.
+   - Frontend (development server with hot reload): <http://localhost:5173>
+   - Backend (serves the built frontend): <http://localhost:8000>
 
-This will
+The ports above are the defaults from the root `config.yml`. If you change `ports.frontend` or `ports.backend` there, use those values instead.
 
-* spin up the database container
-* create the database configured on [Backend/config.yml]
-* create a user with password as configured in [Backend/config.yml]
-* grant access to the created database to the corresponding user
+## Make targets
 
-## Starting the _Database_ later
+All commands are run from the repository root.
 
-After the Database has been initialized, executing `m̀ake local_database` is sufficient to re-launch the database without initializing it again
+| Command | What it does |
+| --- | --- |
+| `make` | Starts the complete development environment: creates the podman network, launches the database and the local S3 container, builds the code image, and starts a container with both Frontend and Backend. (This is the `development_environment` target.) |
+| `make db_init` | First-time database setup: stops any running database, launches the database container, then creates the database and user from `Backend/config.yml` and grants them access. |
+| `make local_database` | (Re)starts the database container **without** re-initializing it. Use this on every run after the initial `db_init`. |
+| `make local_s3` | Starts the local S3-compatible [seaweed] container used by the [Backend/filestore/s3_store](Backend/filestore/s3_store.py) module. Uses the storage path from the root `config.yml` and the credentials from `Backend/config.yml`. |
+| `make local_frontend` | Starts **only** the Frontend in a container (useful when you run the Backend from your IDE). Mounts the `Frontend/` directory and runs `npm run dev`, so edits are reflected in the browser at <http://localhost:5173>. |
+| `make local_webservice` | Starts both the Frontend (dev server on `:5173`) and the Backend (`:8000`) in a container. |
+| `make image` | Builds the container image containing the Python runtime (used by the `local_*` targets). |
+| `make clean` | Stops and removes all project containers (`the_gatherer_db`, `the_gatherer_web`, `the_gatherer_s3`). |
+| `make restart` | Runs `clean`, then `db_init`, then `local_frontend`. |
 
-## Start S3 service for development
+## Running the Backend outside a container
 
-As the Software is intended to finally store files in S3 buckets, an corresponding implementation was added in [Backend/filestore/s3_store](Backend/filestore/s3_store.py).
-To make use of this during development, it is possible to launch a local S3 service ([seaweed]) in a podman container: `make local_s3`.
+If you prefer to run the Backend directly (e.g. from your IDE for debugging) while the Frontend stays in a container:
 
-The seaweed container uses the storage path from the [config.yml] in the repository root and the credentials from [Backend/config.yml].
+1. Start the Frontend in a container: `make local_frontend`.
+2. Start the database: `make local_database` (after the initial `make db_init`).
+3. From the `Backend/` directory, run the service locally:
 
-This service is also spawned, when `make` is called without other arguments.
+   ```bash
+   python server.py
+   ```
 
-## Starting the _Frontend_ in development mode
+The Frontend remains available at <http://localhost:5173>.
 
-When you want to run the Backend from the IDE of you choice and only need to run the **Frontend** in a container, you can issue `make local_frontend` from a terminal at the repository root.
+## Troubleshooting
 
-This will launch a new container *the_gatherer_db*, mount the Frontend directory into it and run `npm run dev` within the container. The npm process then launches a local webserver at port 5173, so that you can access the frontend at http://localhost:5173.
-Any edits to files in the Frontend directory will be reflected at the browser.
-
-After that, you can launch the code _locally_ (non containerized) by running `python server.py` in the Backend directory.
-
-## Starting _Frontend_ and _Backend_ in container
-
-To launch both, a development instance of the _Frontend_ and the _Backend_ in a container, launch `make local_webservice`.
-
-The Backend will be run at http://localhost:8000 (presenting the latest compiled frontend version), while the development instance of the Frontend will be available at http://localhost:5173. 
-
-## Launch Database, S3 service, Backend, and Frontend with one command
-
-* open a terminal at the project root
-* issue `make`
-    * this will create a podman network *the_gatherer_net*, so the containers can communicate with each other
-    * launch [mariadb] in a container
-    * launch [seaweed] in a container
-    * build an image containing a python runtime
-    * launch a container with the python runtime and the code mounted into it 
+- **Port already in use** – change the relevant port in the root `config.yml` (`ports.database`, `ports.frontend`, or `ports.backend`), or stop whatever is using the port.
+- **First run fails before `db_init`** – always run `make db_init` once before `make`, so the database and user exist.
+- **Stale state** – run `make clean` to remove all containers, then restart with `make`.
+- **`yq` not found** – install it from your package repository or [yq].
 
 [Backend]: Backend
 [Backend/config.yml]: Backend/config.yml
+[Backend/filestore/s3_store]: Backend/filestore/s3_store.py
 [config.yml]: config.yml
 [Frontend]: Frontend
 [make]: https://www.gnu.org/software/make
