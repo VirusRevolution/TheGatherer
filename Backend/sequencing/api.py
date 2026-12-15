@@ -23,6 +23,10 @@ class SequencingAPI(APIRouter):
         def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
             return self._get_experiment_or_404(experiment_id)
 
+        def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[Sample]:
+            self.check_experiment_access(session.user, experiment_id)
+            return self._sequencing_db.get_samples(experiment_id)
+
         def create_experiment(sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
             self.check_experiment_access(session.user, sequencing.experiment)
             try:
@@ -68,6 +72,7 @@ class SequencingAPI(APIRouter):
         self.add_api_route("",list_experiments,methods=[GET],response_model=list[SequencingExperiment])
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
         self.add_api_route("/samples", add_sample, methods=[POST], status_code=201)
+        self.add_api_route("/samples/{experiment_id}", get_samples, methods=[GET])
         self.add_api_route("/{experiment_id}",get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
@@ -82,10 +87,10 @@ class SequencingAPI(APIRouter):
         return sequencing
 
     def check_experiment_access(self, user: User, experiment: ExperimentId) -> None:
-        if user.is_admin:
-            return
         experiment = self._top_level_db.get_experiment(experiment)
-        if experiment.responsible_person == user.id:
+        if not experiment:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f"The experiment you are trying to access ({experiment}) does not exist!")
+        if user.is_admin or experiment.responsible_person == user.id:
             return
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the responsible person or an admin may access this experiment")
 

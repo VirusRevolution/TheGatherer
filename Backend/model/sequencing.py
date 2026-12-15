@@ -56,4 +56,4 @@ class SequencingExperiment(BaseModel):
     experiment: ExperimentId
     preparation: SamplePreparation
     strategy: SequencingStrategy
-    samples: list[Sample] = []
+    samples: list[SampleId] = []

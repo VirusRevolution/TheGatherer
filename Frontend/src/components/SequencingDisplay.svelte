@@ -1,19 +1,9 @@
 <script>
-    import Overlay from './Overlay.svelte';
     import SequencingSampleForm, { fields } from './SequencingSampleForm.svelte';
+    import Samples from './SequencingSampleList.svelte';
     let { sequencing } = $props();
-    let samples = $derived(sequencing.samples);
-    let showForm = $state(false);
-    let saving = $state(false);
 
-    function overlayClosed() {
-        if (!saving) showForm = false;
-    }
 
-    function sampleSaved(sample) {
-        samples = [...samples, sample];
-        showForm = false;
-    }
 </script>
 
 <style>
@@ -76,31 +66,7 @@
             </tr>
         </tbody>
     </table>
-    <button onclick={() => showForm = true}>Add sample</button>
-    {#if showForm}
-        <Overlay {overlayClosed}>
-            <SequencingSampleForm experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
-        </Overlay>
-    {/if}
-    <div style="overflow-x: auto">
-        <table>
-            <caption>Sequencing samples</caption>
-            <thead>
-                <tr>
-                    {#each fields as [key, label] (key)}
-                        <th scope="col">{label}</th>
-                    {/each}
-                </tr>
-            </thead>
-            <tbody>
-                {#each samples as sample (sample.id)}
-                    <tr>
-                        {#each fields as [key] (key)}
-                            <td>{sample[key] ?? '—'}</td>
-                        {/each}
-                    </tr>
-                {/each}
-            </tbody>
-        </table>
-    </div>
+
+    <Samples {sequencing} />
 </section>
+

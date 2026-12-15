@@ -3,6 +3,7 @@ import traceback
 from database.constants      import *
 from database.sequencing_api import SequencingDB
 from logging          import getLogger
+from model.base import ExperimentId
 from model.sequencing import Sample, SamplePreparation, SequencingExperiment, SequencingStrategy
 from pymysql.cursors  import DictCursor
 
@@ -65,9 +66,41 @@ class SequencingMixin(SequencingDB):
             raise
         return sample
 
-    def get_sequencing_experiment(self, experiment_id: str) -> SequencingExperiment | None:
+    def get_samples(self, experiment: ExperimentId) -> list[Sample]:
+        connection = self.connection()
+        samples = []
+        with connection.cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID} ", (experiment,))
+            sample_rows = cursor.fetchall()
+            for row in sample_rows:
+                samples.append(
+                    Sample(
+                        id=row[ID],
+                        experiment=experiment,
+                        number=row[NUMBER],
+                        run_id=row[RUN_ID],
+                        host_species=row[HOST_SPECIES],
+                        virus_species=row[VIRUS_SPECIES],
+                        virus_strain=row[VIRUS_STRAIN],
+                        treatment_genotype=row[TREATMENT_GENOTYPE],
+                        host_tissue_cell_type=row[HOST_TISSUE_CELL_TYPE],
+                        moi=row[MOI],
+                        age=row[AGE],
+                        material_type=row[MATERIAL_TYPE],
+                        concentration_ng_per_ul=row[CONCENTRATION],
+                        total_volume_ul=row[TOTAL_VOLUME],
+                        ratio_260_280=row[RATIO_260_280],
+                        ratio_260_230=row[RATIO_260_230],
+                        notes=row[NOTES],
+                        files=[]
+                    )
+                )
+        return samples
+
+
+    def get_sequencing_experiment(self, experiment: ExperimentId) -> SequencingExperiment | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            return self._load_sequencing_experiment(cursor, experiment_id)
+            return self._load_sequencing_experiment(cursor, experiment)
 
 
     def _insert_experiment_details(self, cursor, sequencing: SequencingExperiment) -> None:
@@ -124,32 +157,8 @@ class SequencingMixin(SequencingDB):
         if strategy_row is None: # this should not happen
             raise RuntimeError(f"Sequencing experiment {experiment_id!r} has no strategy record")
 
-        cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID} ", (experiment_id,))
-        sample_rows = cursor.fetchall()
-        samples = []
-        for row in sample_rows:
-            samples.append(
-                Sample(
-                    id=row[ID],
-                    experiment=experiment_id,
-                    number=row[NUMBER],
-                    run_id=row[RUN_ID],
-                    host_species=row[HOST_SPECIES],
-                    virus_species=row[VIRUS_SPECIES],
-                    virus_strain=row[VIRUS_STRAIN],
-                    treatment_genotype=row[TREATMENT_GENOTYPE],
-                    host_tissue_cell_type=row[HOST_TISSUE_CELL_TYPE],
-                    moi=row[MOI],
-                    age=row[AGE],
-                    material_type=row[MATERIAL_TYPE],
-                    concentration_ng_per_ul=row[CONCENTRATION],
-                    total_volume_ul=row[TOTAL_VOLUME],
-                    ratio_260_280=row[RATIO_260_280],
-                    ratio_260_230=row[RATIO_260_230],
-                    notes=row[NOTES],
-                    files=[]
-                )
-            )
+        cursor.execute(f"SELECT {ID} FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID} ", (experiment_id,))
+        samples = [ row[ID] for row in cursor.fetchall()]
 
         return SequencingExperiment(
             experiment=experiment_id,

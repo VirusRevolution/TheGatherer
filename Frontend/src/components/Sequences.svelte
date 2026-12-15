@@ -18,7 +18,6 @@
 	}
 
 	async function onclick(){
-		await load();
 		selected = sequencing;
 		displaySequencing(sequencing);
 	}
