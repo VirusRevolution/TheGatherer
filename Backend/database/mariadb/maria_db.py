@@ -1,10 +1,7 @@
-import threading
-from socket import gaierror
-
-import pymysql
+import pymysql, threading
 from config.config                     import config
 from database.constants                import *
-from database.mariadb.file_mixin import FileMixin
+from database.mariadb.file_mixin       import FileMixin
 from database.mariadb.infection_mixin  import InfectionExperimentMixin
 from database.mariadb.project_mixin    import ProjectMixin
 from database.mariadb.sequencing_mixin import SequencingMixin
@@ -12,7 +9,8 @@ from database.mariadb.session_mixin    import SessionMixin
 from database.mariadb.toplevel_mixin   import TopLevelMixin
 from database.mariadb.user_mixin       import UserMixin
 from logging                           import getLogger
-from pymysql                           import ProgrammingError, OperationalError
+from pymysql                           import ProgrammingError
+from socket                            import gaierror
 
 LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
@@ -178,6 +176,7 @@ class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, SequencingMixin
             db_version = self._update5()
         if db_version == 6:
             db_version = self._update6()
+
         # create/update tables here
 
         self._write_db_version(db_version)

@@ -1,11 +1,11 @@
-from logging import getLogger
-
-from pymysql.cursors import DictCursor
-
-from database.constants import TABLE_FILES, ID, NAME, DESCRIPTION, CREATION_TIME_COLUMN, UPLOADER, UPLOADER_REF, \
-    CREATION_TIME
-from database.file_api import FileDB
-from model.base import File, FileId
+from database.constants import CREATION_TIME, CREATION_TIME_COLUMN, DESCRIPTION, ID, NAME, STORAGE, TABLE_FILES, UPLOADER, UPLOADER_REF
+from database.file_api  import FileDB
+from datetime           import datetime
+from logging            import getLogger
+from model.base         import File, FileId, Storage, UserId
+from model.errors       import FileAlreadyUploaded
+from pymysql            import IntegrityError
+from pymysql.cursors    import DictCursor
 
 LOG = getLogger("MariaDB/Files")
 
@@ -15,21 +15,37 @@ class FileMixin(FileDB):
     def _create_table_files(self):
         connection = self.connection()
         with connection.cursor() as cursor:
-            sql = f"CREATE TABLE IF NOT EXISTS {TABLE_FILES} ({ID} VARCHAR(255) NOT NULL PRIMARY KEY, {NAME} TEXT NOT NULL, {DESCRIPTION} TEXT, {UPLOADER_REF}, {CREATION_TIME_COLUMN})"
+            sql = f"CREATE TABLE IF NOT EXISTS {TABLE_FILES} ({ID} VARCHAR(255) NOT NULL PRIMARY KEY, {STORAGE} TEXT NOT NULL, {NAME} TEXT NOT NULL, {DESCRIPTION} TEXT, {UPLOADER_REF}, {CREATION_TIME_COLUMN})"
             cursor.execute(sql)
             connection.commit()
         LOG.debug(f"{TABLE_FILES} table created or already exists")
 
 
-    def store(self, file: File) -> File:
+    def store(self, storage: Storage, name: str, description: str, uploader: UserId, date: datetime | None) -> File:
         connection = self.connection()
-        with connection.cursor() as cursor:
-            sql = f"INSERT INTO {TABLE_FILES} ({ID}, {NAME}, {DESCRIPTION}, {UPLOADER}) VALUES (%s, %s, %s, %s)"
-            cursor.execute(sql, (file.id, file.name, file.description, file.uploader))
-            cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_FILES} WHERE {ID} = %s", (file.id,))
-            file.date = cursor.fetchone()[0]
-            connection.commit()
-        return file
+        columns = [ID, STORAGE, NAME, DESCRIPTION, UPLOADER]
+        values  = [storage.id, str(storage.location), name, description, uploader]
+
+        if date is not None:
+            columns.append(CREATION_TIME)
+            values.append(date)
+
+        marks = ", ".join(['%s'] * len(columns))
+
+        try:
+            with connection.cursor() as cursor:
+                sql = f"INSERT INTO {TABLE_FILES} ({', '.join(columns)}) VALUES ({marks})"
+                cursor.execute(sql, values)
+
+                if date is None:
+                    cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_FILES} WHERE {ID} = %s", (storage.id,))
+                    date = cursor.fetchone()[0]
+                connection.commit()
+        except IntegrityError as ie:
+            # file with that hash has already been uploaded
+            file = self.get_files([storage.id])[0]
+            raise FileAlreadyUploaded(file)
+        return File(id=storage.id, name=name, description=description, date=date, uploader=uploader)
 
     def get_files(self, file_ids: list[FileId]) -> list[File]:
         connection = self.connection()

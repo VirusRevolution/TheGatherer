@@ -1,5 +1,5 @@
 from database.constants import not_implemented
-from model.base         import BatchId, ExperimentId, File, SampleId, UserId
+from model.base         import BatchId, ExperimentId, File, UserId
 from model.infection    import InfectionBatchDetails, Sample
 
 class InfectionExperimentDB:
@@ -43,7 +43,7 @@ class InfectionExperimentDB:
     def list_samples(self, experiment_id: ExperimentId):
         not_implemented()
 
-    def get_sample(self, sample_id: SampleId, experiment_id: ExperimentId) -> Sample | None:
+    def get_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
         not_implemented()
 
     def add_sample_file(self, sample: Sample, file: File) -> Sample:

@@ -1,11 +1,11 @@
-from config.config         import config
-from database.constants    import *
-from database.user_api     import UserDB
-from logging               import getLogger
-from model.base            import UserId
-from model.user            import User
-from model.requests        import AddUserRequest
-from pymysql.cursors       import DictCursor
+from config.config      import config
+from database.constants import *
+from database.user_api  import UserDB
+from logging            import getLogger
+from model.base         import UserId
+from model.user         import User
+from model.requests     import AddUserRequest
+from pymysql.cursors    import DictCursor
 
 LOG            = getLogger("MariaDB/User")
 
@@ -55,6 +55,7 @@ class UserMixin(UserDB):
                 if is_admin:
                     # make sure there is an entry in the user table, as it may be referenced by other tables
                     cursor.execute(f"INSERT INTO {TABLE_USERS} ({ID}, {NAME}) VALUES (%s, %s) " f"ON DUPLICATE KEY UPDATE {ID} = {ID}", (id, id), )
+                    connection.commit()
                     return User(id=id, name=id, projects=[], is_admin=True)
                 return None
 

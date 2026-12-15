@@ -1,3 +1,10 @@
+from model.base import File
+
+class FileAlreadyUploaded(Exception):
+    def __init__(self, existing_copy: File):
+        super().__init__(f"File with hash {existing_copy.id} has already been uploaded at {existing_copy.date}")
+        self.existing_copy = existing_copy
+
 class InvalidMimeRequested(Exception):
     def __init__(self, requested_mime: str):
         super().__init__(f"Client requested invalid mime type ({requested_mime})")

@@ -12,7 +12,7 @@ restart: clean db_init local_frontend
 
 # stops all running containers related to the project
 clean:
-	podman rm -f ${PROJECT}_db ${PROJECT}_web
+	podman rm -f ${PROJECT}_db ${PROJECT}_web ${PROJECT}_s3
 
 # halts running instance of MARIADB, relaunches and initializes MARIADB
 db_init: db_stop local_database

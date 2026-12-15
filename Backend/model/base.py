@@ -1,5 +1,5 @@
-from datetime   import datetime
-from pydantic   import BaseModel
+from datetime import datetime
+from pydantic import BaseModel
 
 AliquotId    = str
 BatchId      = str
@@ -37,8 +37,28 @@ class Experiment(BaseModel):
 
 
 class File(BaseModel):
-    id: Hash
+    id: FileId
     name: str
     description: str
     date: CreationTime | None
     uploader: UserId
+
+class StorageLocation(BaseModel):
+    pass
+
+class S3(StorageLocation):
+    bucket: str
+    path: str
+
+    def __str__(self) -> str:
+        return f"s3[{self.bucket}]:{self.path}"
+
+class FileSystem(StorageLocation):
+    path: str
+
+    def __str__(self):
+        return f"file:{self.path}"
+
+class Storage(BaseModel):
+    id:       FileId
+    location: StorageLocation

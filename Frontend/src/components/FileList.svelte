@@ -39,3 +39,10 @@
     {/each}
     </tbody>
 </table>
+
+<!--
+<pre>
+    <code>
+        {JSON.stringify(files,null,2)}
+    </code>
+</pre> <!-- -->
