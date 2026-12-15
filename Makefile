@@ -26,7 +26,7 @@ db_stop:
 	-podman rm -f ${PROJECT}_db
 
 # run a development environment, consisting of a database container and the software in a container
-development_environment: local_database local_webservice
+development_environment: local_database local_s3 local_webservice
 
 # build a container image to run the code in
 image:
@@ -52,7 +52,7 @@ local_frontend: image
 
 # make sure the storage directory exists
 local_storage:
-	mkdir -p ${STORAGE}/mariadb
+	mkdir -p ${STORAGE}/mariadb ${STORAGE}/s3
 
 # run the code in a container image
 local_webservice: image
@@ -68,9 +68,11 @@ local_webservice: image
 network:
 	-podman network create ${PROJECT}_net
 
-
-
-
-
-
-
+local_s3: local_storage network
+	@podman run --name ${PROJECT}_s3 \
+		--replace \
+		--volume ${STORAGE}/s3:/data \
+	    --network ${PROJECT}_net \
+		--env AWS_ACCESS_KEY_ID=$$(yq -r .storage.s3.key_id Backend/config.yml) \
+		--env AWS_SECRET_ACCESS_KEY=$$(yq -r .storage.s3.secret Backend/config.yml) \
+		--detach docker.io/chrislusf/seaweedfs

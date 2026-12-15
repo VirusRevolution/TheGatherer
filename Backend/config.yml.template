@@ -1,5 +1,7 @@
 db:
   hosts:
+    - 127.0.0.1
+    - the_gatherer_db
     - your local ip address
     - fallback address
   user: crc_user
@@ -16,9 +18,18 @@ smtp:
 web:
   bind_address: 0.0.0.0
   port: 8000
+  base_url: http://localhost:8000
 
 logging:
-  root: TRACE
+  root: DEBUG
+  MariaDB: DEBUG
 
 admin_users:
   - john.doe@example.org
+
+storage:
+  s3:
+    endpoint_url: http://localhost:8333
+    key_id: some-key
+    secret: some-secret
+    region: eu-central-1
