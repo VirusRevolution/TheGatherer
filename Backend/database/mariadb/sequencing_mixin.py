@@ -3,7 +3,6 @@ import traceback
 from database.constants      import *
 from database.sequencing_api import SequencingDB
 from logging          import getLogger
-from model.base       import UserId
 from model.sequencing import Sample, SamplePreparation, SequencingExperiment, SequencingStrategy
 from pymysql.cursors  import DictCursor
 
@@ -56,62 +55,6 @@ class SequencingMixin(SequencingDB):
         with self.connection().cursor(cursor=DictCursor) as cursor:
             return self._load_sequencing_experiment(cursor, experiment_id)
 
-    def list_sequencing_experiments(self, responsible_person: UserId | None = None) -> list[SequencingExperiment]:
-        with self.connection().cursor(cursor=DictCursor) as cursor:
-            query = f"SELECT {ID} FROM {TABLE_SEQUENCING_EXPERIMENTS}"
-            params = ()
-            if responsible_person is not None:
-                query += f" WHERE {RESPONSIBLE} = %s"
-                params = (responsible_person,)
-            query += f" ORDER BY {ID}"
-            cursor.execute(query, params)
-            experiment_ids = [row[ID] for row in cursor.fetchall()]
-            experiments = []
-            for experiment_id in experiment_ids:
-                experiment = self._load_sequencing_experiment(cursor, experiment_id)
-                if experiment is None:
-                    raise LookupError(f"Sequencing experiment {experiment_id!r} disappeared while listing")
-                experiments.append(experiment)
-            return experiments
-
-    def update_sequencing_experiment(self, experiment: SequencingExperiment, responsible_person: UserId | None = None) -> None:
-        general = experiment.general
-        connection = self.connection()
-        try:
-            with connection.cursor() as cursor:
-                query = f"SELECT 1 FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s"
-                params = (general.id,)
-                if responsible_person is not None:
-                    query += f" AND {RESPONSIBLE} = %s"
-                    params += (responsible_person,)
-                cursor.execute(query + " FOR UPDATE", params)
-                if cursor.fetchone() is None:
-                    raise LookupError(f"Sequencing experiment {general.id!r} does not exist")
-
-                cursor.execute(f"UPDATE {TABLE_SEQUENCING_EXPERIMENTS} SET {TITLE} = %s, {DESCRIPTION} = %s, {RESPONSIBLE} = %s, {DATE} = %s WHERE {ID} = %s", (general.title, general.description, general.responsible_person, general.date, general.id),)
-                self._delete_experiment_details(cursor, general.id)
-                self._insert_experiment_details(cursor, experiment)
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-
-    def delete_sequencing_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
-        connection = self.connection()
-        try:
-            with connection.cursor() as cursor:
-                query = f"DELETE FROM {TABLE_SEQUENCING_EXPERIMENTS} WHERE {ID} = %s"
-                params = (experiment_id,)
-                if responsible_person is not None:
-                    query += f" AND {RESPONSIBLE} = %s"
-                    params += (responsible_person,)
-                cursor.execute(query, params)
-                if cursor.rowcount == 0:
-                    raise LookupError(f"Sequencing experiment {experiment_id!r} does not exist")
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
 
     def _insert_experiment_details(self, cursor, sequencing: SequencingExperiment) -> None:
         preparation = sequencing.preparation
