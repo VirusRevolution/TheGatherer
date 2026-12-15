@@ -49,7 +49,11 @@ class InfectionExperimentAPI(APIRouter):
             self._require_owner_or_admin(batch.responsible_person, session)
             return self.infection_experiments.create_infection_batch(details)
 
-        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: SampleId, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            try:
+                sample_id = int(sample_id)
+            except ValueError:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,f"Expected sample id to be integer, received {sample_id}")
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             sample = self.infection_experiments.get_sample(sample_id, experiment_id)
