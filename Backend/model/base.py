@@ -1,4 +1,6 @@
 from datetime import datetime
+from typing import Literal, TypeAlias
+
 from pydantic import BaseModel
 
 AliquotId    = str
@@ -10,6 +12,7 @@ Hash         = str
 FileId       = Hash
 SampleId     = str
 UserId       = Email # this usually is an email address
+NanoparticleProjectGroupNumber: TypeAlias = Literal["C03", "A04", "Z03", "C02"]
 
 # https://vj.srsoftware.de/wiki/CRC%20Data%20formats%3A%20Top%20levels/view
 
@@ -42,6 +45,8 @@ class File(BaseModel):
     description: str
     date: CreationTime | None
     uploader: UserId
+    file_size: int | None = None
+    notes: str | None = None
 
 class StorageLocation(BaseModel):
     pass

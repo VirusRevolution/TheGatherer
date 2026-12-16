@@ -11,6 +11,7 @@ from filestore.api import FileApi
 from filestore.s3_store import S3Store
 from frontend.handler          import Frontend
 from infection_experiments.api import InfectionExperimentAPI
+from nanoparticle.api            import NanoparticleAPI
 from project_manager.api       import ProjectManager
 from sequencing.api            import SequencingAPI
 from session.api               import SessionAPI
@@ -40,6 +41,7 @@ if __name__ == "__main__":
     app.include_router(BatchApi(session_manager, database),       prefix="/api/batch")
     app.include_router(FileApi(session_manager, database, database, s3), prefix="/api/file")
     app.include_router(InfectionExperimentAPI(session_manager, database, database, database, s3), prefix="/api/infection")
+    app.include_router(NanoparticleAPI(session_manager, database, database, database, s3), prefix="/api/nanoparticle")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(SessionAPI(session_manager),               prefix="/api/session")
     app.include_router(SequencingAPI(session_manager, database, database, database, s3), prefix="/api/sequencing")
