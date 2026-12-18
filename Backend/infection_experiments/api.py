@@ -2,6 +2,7 @@ from constants.misc         import GET, POST
 from database.file_api      import FileDB
 from database.infection_api import InfectionExperimentDB
 from database.top_level_api import TopLevelDB
+from datetime               import datetime
 from fastapi                import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from filestore.filestore    import FileStore
 from model.base             import BatchId, Experiment, ExperimentId, SampleId
@@ -49,7 +50,7 @@ class InfectionExperimentAPI(APIRouter):
             self._require_owner_or_admin(batch.responsible_person, session)
             return self.infection_experiments.create_infection_batch(details)
 
-        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)], upload_date: Annotated[datetime | None, Form()] = None) -> Sample:
             # The sample id arrives as a path parameter (string), so validate that it is numeric.
             try:
                 sample_id = int(sample_id)
@@ -65,10 +66,10 @@ class InfectionExperimentAPI(APIRouter):
             # Fall back to a random UUID if the upload came without a filename.
             filename = file.filename or str(uuid4())
             # Persist the bytes on disk/in S3 under <root>/experiment/<experiment_id>/sample/<sample_id>/<filename>.
-            storage = await self.storage.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "sample", sample_id, filename))
+            storage = await self.storage.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "sample", str(sample_id), filename))
             try:
                 # Register the stored file in the database.
-                file = self.file_db.store(storage, file.filename or storage.id, description, session.user.id, None)
+                file = self.file_db.store(storage, file.filename or storage.id, description, session.user.id, upload_date)
             except FileAlreadyUploaded as fau:
                 # An identical file already exists: delete the just-uploaded
                 # duplicate from storage and reuse the original DB record.

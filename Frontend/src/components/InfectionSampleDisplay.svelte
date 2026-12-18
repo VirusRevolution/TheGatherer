@@ -15,9 +15,9 @@
         overlay = true;
     }
 
-    function onUpload(changedSample) {
+    function onUpload(changedSample, complete) {
         sample.files = changedSample.files;
-        overlay = false;
+        if (complete) overlay = false;
         console.log(sample.files);
     }
 

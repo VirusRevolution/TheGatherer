@@ -1,17 +1,23 @@
 from constants.misc          import DELETE, GET, POST, PUT
+from database.file_api       import FileDB
 from database.sequencing_api import SequencingDB
 from database.top_level_api  import TopLevelDB
-from fastapi                 import APIRouter, Depends, HTTPException, status
-from model.base              import ExperimentId, UserId
+from datetime                import datetime
+from fastapi                 import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from filestore.filestore     import FileStore
+from model.base              import Experiment, ExperimentId, SampleId, UserId
+from model.errors            import FileAlreadyUploaded
 from model.sequencing        import SequencingExperiment, Sample
 from model.user              import SessionData, User
+from pathlib                 import Path
+from uuid                    import uuid4
 from pymysql.err             import IntegrityError
 from session.manager         import SessionManager
 from typing                  import Annotated, NoReturn
 
 
 class SequencingAPI(APIRouter):
-    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB, top_level_db: TopLevelDB):
+    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB, top_level_db: TopLevelDB, file_db: FileDB, store: FileStore):
         super().__init__()
         self._sequencing_db = sequencing_db
         self._top_level_db  = top_level_db
@@ -45,6 +51,19 @@ class SequencingAPI(APIRouter):
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: SampleId, session: Annotated[SessionData, Depends(session_manager)], upload_date: Annotated[datetime | None, Form()] = None) -> Sample:
+            experiment = self.check_experiment_access(session.user, experiment_id)
+            samples = self._sequencing_db.get_samples(experiment_id, sample_id)
+            if not samples:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
+            storage = await store.store(file, batch_id=experiment.batch, relative_file_path=Path("sequencing", str(uuid4())))
+            try:
+                file = file_db.store(storage, file.filename or storage.id, description, session.user.id, upload_date)
+            except FileAlreadyUploaded as fau:
+                await store.remove(storage.location)
+                file = fau.existing_copy
+            return self._sequencing_db.add_sequencing_sample_file(samples[0], file)
+
         def update_experiment(experiment_id: ExperimentId, sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
             if sequencing.experiment != experiment_id:
                 raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The path experiment_id must match general.id")
@@ -73,6 +92,7 @@ class SequencingAPI(APIRouter):
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
         self.add_api_route("/samples", add_sample, methods=[POST], status_code=201)
         self.add_api_route("/samples/{experiment_id}", get_samples, methods=[GET])
+        self.add_api_route("/samples/{experiment_id}/files", add_sample_file, methods=[POST])
         self.add_api_route("/{experiment_id}",get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
@@ -86,12 +106,12 @@ class SequencingAPI(APIRouter):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sequencing {experiment_id!r} does not exist")
         return sequencing
 
-    def check_experiment_access(self, user: User, experiment: ExperimentId) -> None:
+    def check_experiment_access(self, user: User, experiment: ExperimentId) -> Experiment:
         experiment = self._top_level_db.get_experiment(experiment)
         if not experiment:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f"The experiment you are trying to access ({experiment}) does not exist!")
         if user.is_admin or experiment.responsible_person == user.id:
-            return
+            return experiment
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the responsible person or an admin may access this experiment")
 
 
