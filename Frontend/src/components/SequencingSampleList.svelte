@@ -1,4 +1,6 @@
 <script>
+    import FileForm from './FileForm.svelte';
+    import FileList from './FileList.svelte';
     import Overlay from './Overlay.svelte';
     import SequencingSampleForm, { fields } from './SequencingSampleForm.svelte';
     import { get } from '../lib/api.svelte';
@@ -6,6 +8,7 @@
     let { sequencing } = $props();
 
     let showForm = $state(false);
+    let uploadSample = $state(null);
 
     let samples = $state([]);
     let saving = $state(false);
@@ -24,6 +27,12 @@
         showForm = false;
     }
 
+    function onUpload(changedSample, complete) {
+        const sample = samples.find(sample => sample.id === changedSample.id && sample.experiment === changedSample.experiment);
+        if (sample) sample.files = changedSample.files;
+        if (complete && uploadSample === sample) uploadSample = null;
+    }
+
     $effect(loadSamples);
 </script>
 
@@ -37,6 +46,7 @@
 				{#each fields as [key, label] (key)}
 				<th scope="col">{label}</th>
 				{/each}
+                <th scope="col">Files</th>
 			</tr>
         </thead>
         <tbody>
@@ -45,7 +55,13 @@
                 {#each fields as [key] (key)}
                 <td>{sample[key] ?? '—'}</td>
                 {/each}
+                <td><button onclick={() => uploadSample = sample}>Add file</button></td>
             </tr>
+            {#if sample.files.length}
+            <tr>
+                <td colspan={fields.length + 1}><FileList file_ids={sample.files} /></td>
+            </tr>
+            {/if}
             {/each}
         </tbody>
     </table>
@@ -54,6 +70,13 @@
 {#if showForm}
 <Overlay {overlayClosed}>
     <SequencingSampleForm experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
+</Overlay>
+{/if}
+
+{#if uploadSample}
+<Overlay overlayClosed={() => uploadSample = null}>
+    <FileForm caption="Add file to sample {uploadSample.id}"
+              target="sequencing/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
 </Overlay>
 {/if}
 

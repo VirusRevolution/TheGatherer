@@ -3,7 +3,7 @@ import traceback
 from database.constants      import *
 from database.sequencing_api import SequencingDB
 from logging          import getLogger
-from model.base import ExperimentId
+from model.base import ExperimentId, File, SampleId
 from model.sequencing import Sample, SamplePreparation, SequencingExperiment, SequencingStrategy
 from pymysql.cursors  import DictCursor
 
@@ -66,11 +66,16 @@ class SequencingMixin(SequencingDB):
             raise
         return sample
 
-    def get_samples(self, experiment: ExperimentId) -> list[Sample]:
+    def get_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
         connection = self.connection()
         samples = []
         with connection.cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID} ", (experiment,))
+            query = f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
+            args = (experiment,)
+            if sample_id is not None:
+                query += f" AND {ID} = %s"
+                args += (sample_id,)
+            cursor.execute(query + f" ORDER BY {ID}", args)
             sample_rows = cursor.fetchall()
             for row in sample_rows:
                 samples.append(
@@ -95,8 +100,26 @@ class SequencingMixin(SequencingDB):
                         files=[]
                     )
                 )
+            if samples:
+                sample_map = {sample.id: sample for sample in samples}
+                marks = ", ".join(["%s"] * len(sample_map))
+                cursor.execute(f"SELECT {SAMPLE}, {FILE} FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE {SAMPLE} IN ({marks})", tuple(sample_map))
+                for row in cursor.fetchall():
+                    sample_map[row[SAMPLE]].files.append(row[FILE])                
         return samples
 
+    def add_sequencing_sample_file(self, sample: Sample, file: File) -> Sample:
+        connection = self.connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(f"INSERT INTO {TABLE_SEQUENCING_SAMPLE_FILES} ({SAMPLE}, {FILE}) VALUES (%s, %s) ON DUPLICATE KEY UPDATE {FILE} = {FILE}", (sample.id, file.id))
+                cursor.execute(f"SELECT {FILE} FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE {SAMPLE} = %s", (sample.id,))
+                sample.files = [row[0] for row in cursor.fetchall()]
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        return sample
 
     def get_sequencing_experiment(self, experiment: ExperimentId) -> SequencingExperiment | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
