@@ -80,7 +80,7 @@
     {/if}
 
     <span></span>
-    <button type="button" onclick={() => fileInput.click()} disabled={submitting}>Add files</button>
+    <button type="button" onclick={() => fileInput.click()} disabled={submitting}>Select files</button>
     <input type="file" name="file" bind:this={fileInput} onchange={handleFileChange} multiple hidden />
 
     <label for="upload-description">Description</label>
