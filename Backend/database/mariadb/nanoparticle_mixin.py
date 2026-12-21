@@ -71,10 +71,10 @@ class NanoparticleMixin(NanoparticleDB):
 
     def _insert_experiment_setup(self, cursor, setup: NanoparticleExperimentSetup) -> None:
         data    = setup.model_dump()
-        columns = ", ".join( list(data))
-        values  = ", ".join(["%s"] * len(data))
-        query   = f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({values})"
-        cursor.execute(query,data.values())
+        columns = ", ".join(data)
+        marks  = ", ".join(f"%({column})s" for column in data)
+        query   = f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({marks})"
+        cursor.execute(query,data)
 
     def _sample_from_row(self, row: dict) -> NanoparticleSample:
         return NanoparticleSample.model_validate(row)
@@ -93,7 +93,7 @@ class NanoparticleMixin(NanoparticleDB):
     def create_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup) -> NanoparticleExperimentSetup:
         connection = self.connection()
         try:
-            with connection.cursor() as cursor:
+            with connection.cursor(cursor=DictCursor) as cursor:
                 self._insert_experiment_setup(cursor, experiment)
             connection.commit()
             return experiment
@@ -228,7 +228,7 @@ class NanoparticleMixin(NanoparticleDB):
     def update_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup, responsible_person: UserId | None = None) -> None:
         connection = self.connection()
         try:
-            with connection.cursor() as cursor:
+            with connection.cursor(cursor=DictCursor) as cursor:
                 query = f"SELECT 1 FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
                 params = (experiment.experiment_id,)
                 if responsible_person is not None:
