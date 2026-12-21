@@ -37,7 +37,7 @@
         saving = true;
         error = '';
         try {
-            const response = await post('sequencing/samples', sample);
+            const response = await post(`sequencing/${experimentId}/samples`, sample);
             if (!response.ok) {
                 const { detail } = await response.json();
                 error = typeof detail === 'string' ? detail : 'Check the sample fields.';

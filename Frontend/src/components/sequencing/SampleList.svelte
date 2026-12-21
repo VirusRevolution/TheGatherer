@@ -7,7 +7,6 @@
     import { get }          from '../../lib/api.svelte';
 
 
-
     let { sequencing } = $props();
 
     let showForm = $state(false);
@@ -17,7 +16,7 @@
     let saving = $state(false);
 
     async function loadSamples(){
-        const resp = await get(`sequencing/samples/${sequencing.experiment}`);
+        const resp = await get(`sequencing/${sequencing.experiment}/samples`);
         if (resp.ok) samples = await resp.json();
     }
 
@@ -78,7 +77,7 @@
 
 {#if uploadSample}
 <Overlay overlayClosed={() => uploadSample = null}>
-    <FileForm caption="Add file to sample {uploadSample.id}" target="sequencing/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
+    <FileForm caption="Add file to sample {uploadSample.id}" target="sequencing/{encodeURIComponent(uploadSample.experiment)}/samples/{encodeURIComponent(uploadSample.id)}/files" {onUpload} />
 </Overlay>
 {/if}
 

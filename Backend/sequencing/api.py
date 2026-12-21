@@ -101,10 +101,10 @@ class SequencingAPI(APIRouter):
 
         self.add_api_route("",list_experiments,methods=[GET],response_model=list[SequencingExperiment])
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
-        self.add_api_route("/samples", add_sample, methods=[POST], status_code=201)
-        self.add_api_route("/samples/{experiment_id}", get_samples, methods=[GET])
-        self.add_api_route("/samples/{experiment_id}/files", add_sample_file, methods=[POST])
-        self.add_api_route("/{experiment_id}",get_experiment,methods=[GET],response_model=SequencingExperiment)
+        self.add_api_route("/{experiment_id}/samples", add_sample, methods=[POST], status_code=201)
+        self.add_api_route("/{experiment_id}/samples", get_samples, methods=[GET])
+        self.add_api_route("/{experiment_id}/samples/{sample_id}/files", add_sample_file, methods=[POST])
+        self.add_api_route("/{experiment_id}", get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
 
