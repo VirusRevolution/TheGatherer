@@ -46,7 +46,6 @@ CREATION_TIME_COLUMN = f"{CREATION_TIME} TIMESTAMP NOT NULL DEFAULT CURRENT_TIME
 CULTURE_MEDIUM       = "culture_medium"
 
 DATE        = "date"
-DEL_FIBER   = "delivery_fiber"
 DEPARTMENT  = "department"
 DESCRIPTION = "description"
 DIAMETER    = "diameter"
@@ -58,9 +57,11 @@ EXPOS_TIME        = "exposure_time"
 EXTRACTION_METHOD = "extraction_method"
 
 FIBER_HOLDER   = "fiber_holder"
+FIBER          = "delivery_fiber"
 FIBER_TYPE     = "fiber_type"
 FILE           = "file"
 FILE_REF       = f"{FILE} VARCHAR(255) NOT NULL REFERENCES {TABLE_FILES}({ID}) ON DELETE CASCADE"
+FILTER         = "optical_filter"
 FINAL_CONCENTR = "final_concentration"
 FPS            = "fps"
 
@@ -89,7 +90,6 @@ NOTES  = "notes"
 NUMBER = "number"
 
 OBS_VOL   = "observation_volume"
-OPT_FIBER = "optical_filter"
 
 PART_PER_FRAME = "detectable_particles_per_frame"
 PART_SIZE      = "particle_size"
