@@ -1,6 +1,7 @@
 <script>
-	import { post } from '../lib/api.svelte';
-	import UserDisplay from './UserDisplay.svelte';
+	import { post }    from '../../lib/api.svelte';
+	import UserDisplay from '../../UserDisplay.svelte';
+
 	let { experiment, batch_id, aliquot, onSampleSave } = $props();
 	let saving = $state(false);
 	let error = $state('');

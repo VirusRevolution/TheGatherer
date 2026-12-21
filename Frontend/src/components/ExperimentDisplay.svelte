@@ -1,15 +1,15 @@
 <script>
-	import BatchDisplay      from './BatchDisplay.svelte';
-	import Experiments       from './Experiments.svelte';
-	import ExperimentDisplay from './ExperimentDisplay.svelte';
-	import InfectionExperiments from './InfectionExperiments.svelte';
-	import InfectionSampleDisplay from './InfectionSampleDisplay.svelte';
-	import Sequences         from './Sequences.svelte';
-	import SequencingDisplay from './SequencingDisplay.svelte';
-	import UserDisplay       from './UserDisplay.svelte';
+	import BatchDisplay           from './BatchDisplay.svelte';
+	import Experiments            from './Experiments.svelte';
+	import ExperimentDisplay      from './ExperimentDisplay.svelte';
+	import InfectionExperiments   from './infection/Experiments.svelte';
+	import InfectionSampleDisplay from './infection/SampleDisplay.svelte';
+	import Sequences              from './sequencing/Sequences.svelte';
+	import SequencingDisplay      from './sequencing/Display.svelte';
+	import UserDisplay            from './UserDisplay.svelte';
 
 	let { experiment } = $props();
-	let selected = $state(null);
+	let selected       = $state(null);
 
     let detail = $state({
         type : null,

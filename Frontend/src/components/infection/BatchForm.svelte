@@ -1,5 +1,5 @@
 <script>
-	import { post } from '../lib/api.svelte';
+	import { post } from '../../lib/api.svelte';
 
 	let { batch_id, onSave } = $props();
 	let saving = $state(false);

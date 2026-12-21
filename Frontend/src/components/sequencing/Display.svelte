@@ -1,9 +1,6 @@
 <script>
-    import SequencingSampleForm, { fields } from './SequencingSampleForm.svelte';
-    import Samples from './SequencingSampleList.svelte';
+    import Samples from './SampleList.svelte';
     let { sequencing } = $props();
-
-
 </script>
 
 <style>

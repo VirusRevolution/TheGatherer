@@ -1,5 +1,5 @@
 <script>
-    import { get } from '../lib/api.svelte';
+    import { get } from '../../lib/api.svelte';
 
     let { batch } = $props();
     let detail = $state(null);

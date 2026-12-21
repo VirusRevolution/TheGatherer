@@ -1,12 +1,12 @@
 <script>
-	import { get } from '../lib/api.svelte';
+	import { get } from '../../lib/api.svelte';
 
-	import Overlay           from './Overlay.svelte';
-	import SequencingForm    from './SequencingForm.svelte';
+	import Form    from './Form.svelte';
+	import Overlay from '../Overlay.svelte';
 
 	let { displaySequencing = defaultDisplay, experiment, selected = $bindable() } = $props();
 	let sequencing = $state(null);
-	let form = $state(false);
+	let form       = $state(false);
 
 	function defaultDisplay(sequencing){
 		console.log('displaySequencing(…)',sequencing);
@@ -45,7 +45,7 @@
 </div>
 {:else if form}
 <Overlay {overlayClosed}>
-	<SequencingForm {experiment} onSave={sequenceSaved} />
+	<Form {experiment} onSave={sequenceSaved} />
 </Overlay>
 {:else}
 <button onclick={ev => form = true}>Add Sequencing Data</button>

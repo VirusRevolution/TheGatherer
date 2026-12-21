@@ -1,9 +1,12 @@
 <script>
-    import FileForm from './FileForm.svelte';
-    import FileList from './FileList.svelte';
-    import Overlay from './Overlay.svelte';
-    import SequencingSampleForm, { fields } from './SequencingSampleForm.svelte';
-    import { get } from '../lib/api.svelte';
+    import Form, { fields } from './SampleForm.svelte';
+    import FileForm from '../FileForm.svelte';
+    import FileList from '../FileList.svelte';
+    import Overlay  from '../Overlay.svelte';
+
+    import { get }          from '../../lib/api.svelte';
+
+
 
     let { sequencing } = $props();
 
@@ -69,14 +72,13 @@
 
 {#if showForm}
 <Overlay {overlayClosed}>
-    <SequencingSampleForm experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
+    <Form experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 
 {#if uploadSample}
 <Overlay overlayClosed={() => uploadSample = null}>
-    <FileForm caption="Add file to sample {uploadSample.id}"
-              target="sequencing/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
+    <FileForm caption="Add file to sample {uploadSample.id}" target="sequencing/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
 </Overlay>
 {/if}
 

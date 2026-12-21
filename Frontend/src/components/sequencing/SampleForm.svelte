@@ -20,7 +20,7 @@
 </script>
 
 <script>
-    import { post } from '../lib/api.svelte';
+    import { post } from '../../lib/api.svelte';
 
     let { experimentId, onSave, saving = $bindable(false) } = $props();
     let error = $state('');

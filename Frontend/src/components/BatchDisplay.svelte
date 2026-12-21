@@ -1,9 +1,11 @@
 <script>
-	import Aliquots from './Aliquots.svelte';
-	import AliquotDisplay from './AliquotDisplay.svelte';
-	import InfectionBatchDisplay from './InfectionBatchDisplay.svelte';
-	import InfectionExperiments from './InfectionExperiments.svelte';
-	import UserDisplay from './UserDisplay.svelte';
+	import Aliquots              from './Aliquots.svelte';
+	import AliquotDisplay        from './AliquotDisplay.svelte';
+	import InfectionBatchDisplay from './infection/BatchDisplay.svelte';
+	import InfectionExperiments  from './infection/Experiments.svelte';
+	import UserDisplay           from './UserDisplay.svelte';
+
+	
 	let { batch } = $props();
     let aliquot = $state(null);
 	let showInfections = $state(false);

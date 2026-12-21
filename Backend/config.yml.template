@@ -29,7 +29,7 @@ admin_users:
 
 storage:
   s3:
-    endpoint_url: http://localhost:8333
+    endpoint_url: http://127.0.0.1:8333
     key_id: some-key
     secret: some-secret
     region: eu-central-1

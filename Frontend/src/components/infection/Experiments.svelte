@@ -1,16 +1,15 @@
 <script>
 	import { onMount } from 'svelte';
-	import { user } from '../lib/user.svelte';
-	import InfectionBatchForm from './InfectionBatchForm.svelte';
-	import { get } from '../lib/api.svelte';
-	import InfectionExperimentDisplay from './InfectionExperimentDisplay.svelte';
-	import InfectionExperimentForm from './InfectionExperimentForm.svelte';
-	import Overlay from './Overlay.svelte';
-	import UserDisplay from './UserDisplay.svelte';
+	import { user }    from '../../lib/user.svelte';
+	import { get }     from '../../lib/api.svelte';
+
+	import ExperimentForm from './ExperimentForm.svelte';
+	import Overlay        from '../Overlay.svelte';
+	import UserDisplay     from '../UserDisplay.svelte';
 
 	let { displaySample = defaultDisplay, experiment, selected = $bindable() } = $props();
 	let samples = $state([]);
-	let form = $state(false);
+	let form    = $state(false);
 
 	function defaultDisplay(sample){
 		console.log('displaySample(…)',sample);
@@ -52,6 +51,6 @@
 {/if}
 {#if form}
 <Overlay {overlayClosed}>
-	<InfectionExperimentForm {experiment} onSave={sampleSaved} />
+	<ExperimentForm {experiment} onSave={sampleSaved} />
 </Overlay>
 {/if}

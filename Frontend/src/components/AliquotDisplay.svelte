@@ -1,9 +1,9 @@
 <script>
-	import BatchDisplay      from './BatchDisplay.svelte';
-	import Experiments       from './Experiments.svelte';
-	import ExperimentDisplay from './ExperimentDisplay.svelte';
-	import InfectionExperiments from './InfectionExperiments.svelte';
-	import UserDisplay       from './UserDisplay.svelte';
+	import BatchDisplay         from './BatchDisplay.svelte';
+	import Experiments          from './Experiments.svelte';
+	import ExperimentDisplay    from './ExperimentDisplay.svelte';
+	import InfectionExperiments from './infection/Experiments.svelte';
+	import UserDisplay          from './UserDisplay.svelte';
 
 	let { aliquot } = $props();
     let experiment = $state(null);

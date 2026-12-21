@@ -1,7 +1,7 @@
 <script>
-    import Overlay from './Overlay.svelte';
-    import FileForm from './FileForm.svelte';
-    import FileList from './FileList.svelte';
+    import Overlay  from '../Overlay.svelte';
+    import FileForm from '../FileForm.svelte';
+    import FileList from '../FileList.svelte';
 
     let { sample } = $props();
     let files = $derived(loadFiles);

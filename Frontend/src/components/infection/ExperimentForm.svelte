@@ -1,7 +1,8 @@
 <script>
-	import BatchForm from './InfectionBatchForm.svelte'
-	import Overlay from './Overlay.svelte';
-	import { get, post } from '../lib/api.svelte';
+	import BatchForm from './BatchForm.svelte'
+	import Overlay   from '../Overlay.svelte';
+
+	import { get, post } from '../../lib/api.svelte';
 
 	let { experiment, onSave = defaultOnSave } = $props();
 
