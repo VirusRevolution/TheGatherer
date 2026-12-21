@@ -41,7 +41,7 @@ class SequencingAPI(APIRouter):
                 self._raise_integrity_error(error)
 
         def add_sample(sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
-            self.check_experiment_access(session.user, sample.experiment)
+            self.check_experiment_access(session.user, sample.experiment_id)
             if not sample.id.strip():
                 raise HTTPException(422, "Enter a sample name")
             try:

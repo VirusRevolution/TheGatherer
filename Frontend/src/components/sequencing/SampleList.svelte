@@ -30,7 +30,7 @@
     }
 
     function onUpload(changedSample, complete) {
-        const sample = samples.find(sample => sample.id === changedSample.id && sample.experiment === changedSample.experiment);
+        const sample = samples.find(sample => sample.id === changedSample.id && sample.experiment_id === changedSample.experiment_id);
         if (sample) sample.files = changedSample.files;
         if (complete && uploadSample === sample) uploadSample = null;
     }
@@ -71,13 +71,13 @@
 
 {#if showForm}
 <Overlay {overlayClosed}>
-    <Form experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
+    <Form experimentId={sequencing.experiment_id} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 
 {#if uploadSample}
 <Overlay overlayClosed={() => uploadSample = null}>
-    <FileForm caption="Add file to sample {uploadSample.id}" target="sequencing/{encodeURIComponent(uploadSample.experiment)}/samples/{encodeURIComponent(uploadSample.id)}/files" {onUpload} />
+    <FileForm caption="Add file to sample {uploadSample.id}" target="sequencing/{encodeURIComponent(uploadSample.experiment_id)}/samples/{encodeURIComponent(uploadSample.id)}/files" {onUpload} />
 </Overlay>
 {/if}
 

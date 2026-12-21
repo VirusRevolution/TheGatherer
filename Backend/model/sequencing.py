@@ -9,7 +9,7 @@ class SamplePreparation(BaseModel):
 
 class Sample(BaseModel):
     id: SampleId
-    experiment: ExperimentId
+    experiment_id: ExperimentId
     number: int | None = None
     run_id: int | None = None
     host_species: str | None = None
@@ -25,7 +25,7 @@ class Sample(BaseModel):
     ratio_260_280: float | None = None
     ratio_260_230: float | None = None
     notes: str | None = None
-    files: list[FileId]
+    files: list[FileId] = []
 
     @field_validator("age")
     @classmethod

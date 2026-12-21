@@ -57,10 +57,10 @@ class SequencingMixin(SequencingDB):
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(f"SELECT 1 FROM {TABLE_SEQUENCING_PREPARATIONS} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (sample.experiment,),)
+                cursor.execute(f"SELECT 1 FROM {TABLE_SEQUENCING_PREPARATIONS} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (sample.experiment_id,), )
                 if cursor.fetchone() is None:
-                    raise LookupError(sample.experiment)
-                self._insert_samples(cursor, sample.experiment, [sample])
+                    raise LookupError(sample.experiment_id)
+                self._insert_samples(cursor, sample.experiment_id, [sample])
             connection.commit()
         except Exception:
             connection.rollback()
@@ -68,39 +68,15 @@ class SequencingMixin(SequencingDB):
         return sample
 
     def get_sequencing_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
-        connection = self.connection()
-        samples    = []
-        with connection.cursor(cursor=DictCursor) as cursor:
+        with self.connection().cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
             args  = (experiment,)
             if sample_id is not None:
                 query += f" AND {ID} = %s"
                 args  += (sample_id,)
             cursor.execute(query + f" ORDER BY {ID}", args)
-            sample_rows = cursor.fetchall()
-            for row in sample_rows:
-                samples.append(
-                    Sample(
-                        id=row[ID],
-                        experiment=experiment,
-                        number=row[NUMBER],
-                        run_id=row[RUN_ID],
-                        host_species=row[HOST_SPECIES],
-                        virus_species=row[VIRUS_SPECIES],
-                        virus_strain=row[VIRUS_STRAIN],
-                        treatment_genotype=row[TREATMENT_GENOTYPE],
-                        host_tissue_cell_type=row[HOST_TISSUE_CELL_TYPE],
-                        moi=row[MOI],
-                        age=row[AGE],
-                        material_type=row[MATERIAL_TYPE],
-                        concentration_ng_per_ul=row[CONCENTRATION],
-                        total_volume_ul=row[TOTAL_VOLUME],
-                        ratio_260_280=row[RATIO_260_280],
-                        ratio_260_230=row[RATIO_260_230],
-                        notes=row[NOTES],
-                        files=[]
-                    )
-                )
+            samples = [ Sample.model_validate(row) for row in cursor.fetchall() ]
+
             if len(samples):
                 sample_map = {sample.id: sample for sample in samples}
                 marks     = ", ".join(["%s"] * len(sample_map))
