@@ -92,7 +92,7 @@
                 <th>Order</th>
                 <td>{sample.virus.order}</td>
                 <td rowspan="2">
-                    <button {onclick}>Add file</button>
+                    <button {onclick}>Add file(s)</button>
                 </td>
             </tr>
         </tbody>

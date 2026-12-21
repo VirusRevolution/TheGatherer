@@ -55,7 +55,7 @@
                 {#each fields as [key] (key)}
                 <td>{sample[key] ?? '—'}</td>
                 {/each}
-                <td><button onclick={() => uploadSample = sample}>Add file</button></td>
+                <td><button onclick={() => uploadSample = sample}>Add file(s)</button></td>
             </tr>
             {#if sample.files.length}
             <tr>
