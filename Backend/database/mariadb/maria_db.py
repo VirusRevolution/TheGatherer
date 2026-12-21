@@ -159,53 +159,8 @@ class MariaDB(FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMix
         return 7
 
     def _update7(self) -> int:
-        connection = self.connection()
-        with connection.cursor() as cursor:
-            cursor.execute(f"SHOW COLUMNS FROM {TABLE_FILES}")
-            columns = {row[0] for row in cursor.fetchall()}
-            if "file_size" not in columns:
-                cursor.execute(f"ALTER TABLE {TABLE_FILES} ADD COLUMN file_size BIGINT")
-            if "notes" not in columns:
-                cursor.execute(f"ALTER TABLE {TABLE_FILES} ADD COLUMN notes TEXT")
-            connection.commit()
         self._create_nanoparticle_tables()
         return 8
-
-    def _update8(self) -> int:
-        connection = self.connection()
-        legacy_sample_files_table = "nanoparticle_sample_files"
-        with connection.cursor() as cursor:
-            cursor.execute(f"SHOW COLUMNS FROM {TABLE_NANOPARTICLE_SAMPLES}")
-            columns = {row[0] for row in cursor.fetchall()}
-            if "files" not in columns:
-                cursor.execute(
-                    f"ALTER TABLE {TABLE_NANOPARTICLE_SAMPLES} ADD COLUMN files LONGTEXT NULL"
-                )
-                cursor.execute(
-                    f"UPDATE {TABLE_NANOPARTICLE_SAMPLES} SET files = '[]' WHERE files IS NULL"
-                )
-                cursor.execute(
-                    f"ALTER TABLE {TABLE_NANOPARTICLE_SAMPLES} MODIFY files LONGTEXT NOT NULL"
-                )
-
-            cursor.execute("SHOW TABLES LIKE %s", (legacy_sample_files_table,))
-            if cursor.fetchone() is not None:
-                cursor.execute(
-                    f"SELECT {SAMPLE}, {FILE} FROM {legacy_sample_files_table} "
-                    f"ORDER BY {SAMPLE}, {FILE}"
-                )
-                files_by_sample = {}
-                for sample_id, file_id in cursor.fetchall():
-                    files_by_sample.setdefault(sample_id, []).append(file_id)
-                for sample_id, file_ids in files_by_sample.items():
-                    cursor.execute(
-                        f"UPDATE {TABLE_NANOPARTICLE_SAMPLES} SET files = %s WHERE {ID} = %s",
-                        (json.dumps(file_ids), sample_id),
-                    )
-                cursor.execute(f"DROP TABLE {legacy_sample_files_table}")
-            connection.commit()
-        self._create_nanoparticle_tables()
-        return 9
 
     def _update_tables(self):
         """
@@ -229,8 +184,6 @@ class MariaDB(FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMix
             db_version = self._update6()
         if db_version == 7:
             db_version = self._update7()
-        if db_version == 8:
-            db_version = self._update8()
 
         # create/update tables here
 

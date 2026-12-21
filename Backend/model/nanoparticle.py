@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from model.base import BatchId, ExperimentId, FileId, NanoparticleProjectGroupNumber
+from model.base import BatchId, ExperimentId, FileId, ProjectGroup
 
 
 class NanoparticleBatchDetails(BaseModel):
@@ -9,7 +9,7 @@ class NanoparticleBatchDetails(BaseModel):
 
 
 class NanoparticleExperimentSetup(BaseModel):
-    experiment: ExperimentId
+    experiment_id: ExperimentId
     measurement_technique: str | None = None
     description: str | None = None
     laser: str | None = None
@@ -33,7 +33,7 @@ class NanoparticleSample(BaseModel):
     experiment_id: ExperimentId                 # I am not sure if should be experiment_id or experiment (NanoparticleExperimentSetup)
     sample_name: str
     sample_label: str | None = None
-    project_group_number: NanoparticleProjectGroupNumber       # Is this correct? I think it should be a string, but I am not sure what the possible values are.
+    project_group_number: ProjectGroup
     contact_person: str
     sample_prep_method: str
     stock_concentration: str
@@ -54,5 +54,5 @@ class NanoparticleSample(BaseModel):
     fps: int
     temperature_deg_c: float
     notes: str | None = None
-    files: list[FileId] = []                    # Not sureif this should be a separated table?! 
-    
+    files: list[FileId] = []
+

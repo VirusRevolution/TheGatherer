@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 from typing import Literal, TypeAlias
 
 from pydantic import BaseModel
@@ -12,7 +13,28 @@ Hash         = str
 FileId       = Hash
 SampleId     = str
 UserId       = Email # this usually is an email address
-NanoparticleProjectGroupNumber: TypeAlias = Literal["C03", "A04", "Z03", "C02"]
+
+
+class ProjectGroup(StrEnum):
+    A01 = "A01"
+    A02 = "A02"
+    A03 = "A03"
+    A04 = "A04"
+    B01 = "B01"
+    B02 = "B02"
+    B03 = "B03"
+    B04 = "B04"
+    C01 = "C01"
+    C02 = "C02"
+    C03 = "C03"
+    C04 = "C04"
+    Z01 = "Z01"
+    Z02 = "Z02"
+    Z03 = "Z03"
+    Z04 = "Z04"
+    Z05 = "Z05"
+
+
 
 # https://vj.srsoftware.de/wiki/CRC%20Data%20formats%3A%20Top%20levels/view
 
@@ -45,8 +67,7 @@ class File(BaseModel):
     description: str
     date: CreationTime | None
     uploader: UserId
-    file_size: int | None = None
-    notes: str | None = None
+    size: int | None = None
 
 class StorageLocation(BaseModel):
     pass

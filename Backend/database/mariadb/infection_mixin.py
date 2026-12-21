@@ -26,8 +26,8 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             {CELL_CULTURE_PASSAGE} VARCHAR(255),
             {MATERIAL_TYPE} VARCHAR(255),
             {MATERIAL_VOLUME} INT, # mililiter
-            {PHYSICAL_STATE} VARCHAR(255),
-            {RECONSTITUTION_METHOD} TEXT,
+            {PHYS_STATE} VARCHAR(255),
+            {RECONST_METHOD} TEXT,
             {CULTURE_MEDIUM} VARCHAR(255),
             {ANTIBIOTICS} TEXT,
             {TITER} DOUBLE, 
@@ -61,7 +61,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             propagation_expected_effect VARCHAR(255),
             providing_institution VARCHAR(255),
             providing_date DATETIME,
-            reference_doi VARCHAR(255),
+            {REF_DOI} VARCHAR(255),
             {NOTES} TEXT
         )"""
         cursor.execute(sql)

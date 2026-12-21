@@ -21,32 +21,26 @@ class NanoparticleMixin(NanoparticleDB):
     def _create_nanoparticle_tables(self) -> None:
         connection = self.connection()
         with connection.cursor() as cursor:
-            cursor.execute(f"""
-                CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_BATCH_DETAILS} (
-                    {BATCH_REF},
-                    source_group VARCHAR(255),
-                    PRIMARY KEY ({BATCH_ID})
-                )
-            """)
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_BATCH_DETAILS} ({BATCH_REF}, source_group VARCHAR(255), PRIMARY KEY ({BATCH_ID}))")
             cursor.execute(f"""
                 CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} (
                     {EXPERIMENT_REF},
-                    measurement_technique TEXT,
-                    description TEXT,
-                    laser TEXT,
-                    objective_lens TEXT,
-                    delivery_fiber TEXT,
-                    fiber_holder TEXT,
-                    polarization_controller TEXT,
-                    optical_filter TEXT,
-                    camera TEXT,
-                    temperature_sensor TEXT,
-                    stage TEXT,
-                    microscope TEXT,
-                    fiber_type TEXT,
-                    waveguide_fabrication TEXT,
-                    waveguide_characteristics TEXT,
-                    notes TEXT,
+                    {MEASURE_TECH} TEXT,
+                    {DESCRIPTION} TEXT,
+                    {LASER} TEXT,
+                    {LENS} TEXT,
+                    {DEL_FIBER} TEXT,
+                    {FIBER_HOLDER} TEXT,
+                    {POL_CONTROLLER} TEXT,
+                    {OPT_FIBER} TEXT,
+                    {CAM} TEXT,
+                    {TEMP_SENSOR} TEXT,
+                    {STAGE} TEXT,
+                    {MICROSCOPE} TEXT,
+                    {FIBER_TYPE} TEXT,
+                    {WAVEGUIDE_FAB} TEXT,
+                    {WAVEGUIDE_CHAR} TEXT,
+                    {NOTES} TEXT,
                     PRIMARY KEY ({EXPERIMENT_ID})
                 )
             """)
@@ -54,30 +48,29 @@ class NanoparticleMixin(NanoparticleDB):
                 CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_SAMPLES} (
                     {ID} BIGINT AUTO_INCREMENT PRIMARY KEY,
                     {EXPERIMENT_REF},
-                    sample_name VARCHAR(255) NOT NULL,
-                    sample_label VARCHAR(255),
-                    project_group_number VARCHAR(3) NOT NULL,
-                    contact_person VARCHAR(255) NOT NULL,
-                    sample_prep_method TEXT NOT NULL,
-                    stock_concentration TEXT NOT NULL,
-                    observation_volume INT NOT NULL,
-                    detectable_particles_per_frame INT NOT NULL,
-                    dilution_factor TEXT NOT NULL,
-                    final_concentration TEXT NOT NULL,
-                    total_prepared_volume INT NOT NULL,
-                    storage_temp INT NOT NULL,
-                    diameter TEXT,
-                    pl_emission TEXT,
-                    surface_ligands TEXT,
-                    particle_size TEXT,
-                    carboxyl_content TEXT,
-                    type TEXT,
-                    reference_doi VARCHAR(255),
-                    exposure_time_ms INT NOT NULL,
-                    fps INT NOT NULL,
-                    temperature_deg_c DECIMAL(10, 3) NOT NULL,
-                    notes TEXT,
-                    files LONGTEXT NOT NULL
+                    {NAME} VARCHAR(255) NOT NULL,
+                    {LABEL} VARCHAR(255),
+                    {PRJ_GROUP_NUM} VARCHAR(3) NOT NULL,
+                    {CONTACT} VARCHAR(255) NOT NULL,
+                    {PREP_METHOD} TEXT NOT NULL,
+                    {STOCK_CONCENTR} TEXT NOT NULL,
+                    {OBS_VOL} INT NOT NULL,
+                    {PART_PER_FRAME} INT NOT NULL,
+                    {DILUTION} TEXT NOT NULL,
+                    {FINAL_CONCENTR} TEXT NOT NULL,
+                    {PREP_VOL} INT NOT NULL,
+                    {STORAGE_TEMP} INT NOT NULL,
+                    {DIAMETER} TEXT,
+                    {PL_EMISSION} TEXT,
+                    {SURF_LIGANDS} TEXT,
+                    {PART_SIZE} TEXT,
+                    {CARBOX_CONT} TEXT,
+                    {TYPE} TEXT,
+                    {REF_DOI} VARCHAR(255),
+                    {EXPOS_TIME} INT NOT NULL,
+                    {FPS} INT NOT NULL,
+                    {TEMP} DECIMAL(10, 3) NOT NULL,
+                    {NOTES} TEXT
                 )
             """)
         connection.commit()
@@ -87,10 +80,7 @@ class NanoparticleMixin(NanoparticleDB):
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    f"INSERT INTO {TABLE_NANOPARTICLE_BATCH_DETAILS} ({BATCH_ID}, source_group) VALUES (%s, %s)",
-                    (batch.batch_id, batch.source_group),
-                )
+                cursor.execute(f"INSERT INTO {TABLE_NANOPARTICLE_BATCH_DETAILS} ({BATCH_ID}, source_group) VALUES (%s, %s)", (batch.batch_id, batch.source_group))
             connection.commit()
             return batch
         except Exception:
@@ -99,10 +89,7 @@ class NanoparticleMixin(NanoparticleDB):
 
     def get_nanoparticle_batch_details(self, batch_id: BatchId) -> NanoparticleBatchDetails | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_NANOPARTICLE_BATCH_DETAILS} WHERE {BATCH_ID} = %s",
-                (batch_id,),
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_BATCH_DETAILS} WHERE {BATCH_ID} = %s", (batch_id,))
             row = cursor.fetchone()
             if row is None:
                 return None
@@ -121,70 +108,38 @@ class NanoparticleMixin(NanoparticleDB):
             raise
 
     def _insert_experiment_setup(self, cursor, setup: NanoparticleExperimentSetup) -> None:
-        data = setup.model_dump(exclude={"experiment"})
-        columns = ", ".join([EXPERIMENT_ID] + list(data))
-        values = ", ".join(["%s"] * (len(data) + 1))
-        cursor.execute(
-            f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({values})",
-            (setup.experiment,) + tuple(data.values()),
-        )
+        data    = setup.model_dump()
+        columns = ", ".join( list(data))
+        values  = ", ".join(["%s"] * len(data))
+        query   = f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({values})"
+        cursor.execute(query,data.values())
 
     def get_nanoparticle_experiment(self, experiment_id: ExperimentId) -> NanoparticleExperimentSetup | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s",
-                (experiment_id,),
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
             setup_row = cursor.fetchone()
             if setup_row is None:
                 return None
-            return self._setup_from_row(experiment_id, setup_row)
+            return self._setup_from_row(setup_row)
 
     def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[NanoparticleExperimentSetup]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            query = f"""
-                SELECT setup.* FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} setup
-                JOIN {TABLE_EXPERIMENTS} experiment ON experiment.{ID} = setup.{EXPERIMENT_ID}
-            """
+            query = f"SELECT setup.* FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} setup JOIN {TABLE_EXPERIMENTS} experiment ON experiment.{ID} = setup.{EXPERIMENT_ID}"
             params = ()
             if responsible_person is not None:
                 query += f" WHERE experiment.{RESPONSIBLE} = %s"
                 params = (responsible_person,)
             cursor.execute(query + f" ORDER BY setup.{EXPERIMENT_ID}", params)
-            return [
-                self._setup_from_row(row[EXPERIMENT_ID], row)
-                for row in cursor.fetchall()
-            ]
+            return [ self._setup_from_row(row) for row in cursor.fetchall() ]
 
-    def _setup_from_row(self, experiment_id: ExperimentId, setup_row: dict) -> NanoparticleExperimentSetup:
-        return NanoparticleExperimentSetup(
-            experiment=experiment_id,
-            measurement_technique=setup_row["measurement_technique"],
-            description=setup_row["description"],
-            laser=setup_row["laser"],
-            objective_lens=setup_row["objective_lens"],
-            delivery_fiber=setup_row["delivery_fiber"],
-            fiber_holder=setup_row["fiber_holder"],
-            polarization_controller=setup_row["polarization_controller"],
-            optical_filter=setup_row["optical_filter"],
-            camera=setup_row["camera"],
-            temperature_sensor=setup_row["temperature_sensor"],
-            stage=setup_row["stage"],
-            microscope=setup_row["microscope"],
-            fiber_type=setup_row["fiber_type"],
-            waveguide_fabrication=setup_row["waveguide_fabrication"],
-            waveguide_characteristics=setup_row["waveguide_characteristics"],
-            notes=setup_row["notes"],
-        )
+    def _setup_from_row(self, row: dict) -> NanoparticleExperimentSetup:
+        return NanoparticleExperimentSetup.model_validate(row)
 
     def add_nanoparticle_sample(self, experiment_id: ExperimentId, sample: NanoparticleSample) -> NanoparticleSample:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE",
-                    (experiment_id,),
-                )
+                cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment_id,))
                 if cursor.fetchone() is None:
                     raise LookupError(experiment_id)
 
@@ -196,10 +151,7 @@ class NanoparticleMixin(NanoparticleDB):
 
                 columns = ", ".join([EXPERIMENT_ID] + list(data))
                 placeholders = ", ".join(["%s"] * (len(data) + 1))
-                cursor.execute(
-                    f"INSERT INTO {TABLE_NANOPARTICLE_SAMPLES} ({columns}) VALUES ({placeholders})",
-                    (experiment_id,) + tuple(data.values()),
-                )
+                cursor.execute(f"INSERT INTO {TABLE_NANOPARTICLE_SAMPLES} ({columns}) VALUES ({placeholders})", (experiment_id,) + tuple(data.values()))
                 sample.id = cursor.lastrowid
             connection.commit()
             return sample
@@ -209,61 +161,24 @@ class NanoparticleMixin(NanoparticleDB):
 
     def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[NanoparticleSample]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID}",
-                (experiment_id,),
-            )
-            return [self._sample_from_row(cursor, row) for row in cursor.fetchall()]
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID}", (experiment_id,))
+            return [self._sample_from_row(row) for row in cursor.fetchall()]
 
     def get_nanoparticle_sample(self, sample_id: int, experiment_id: ExperimentId) -> NanoparticleSample | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(
-                f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s",
-                (sample_id, experiment_id),
-            )
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s", (sample_id, experiment_id))
             row = cursor.fetchone()
-            return None if row is None else self._sample_from_row(cursor, row)
+            return None if row is None else self._sample_from_row(row)
 
-    def _sample_from_row(self, cursor, row: dict) -> NanoparticleSample:
-        files = json.loads(row["files"]) if row["files"] else []
-        return NanoparticleSample(
-            id=row[ID],
-            experiment_id=row[EXPERIMENT_ID],
-            sample_name=row["sample_name"],
-            sample_label=row["sample_label"],
-            project_group_number=row["project_group_number"],
-            contact_person=row["contact_person"],
-            sample_prep_method=row["sample_prep_method"],
-            stock_concentration=row["stock_concentration"],
-            observation_volume=row["observation_volume"],
-            detectable_particles_per_frame=row["detectable_particles_per_frame"],
-            dilution_factor=row["dilution_factor"],
-            final_concentration=row["final_concentration"],
-            total_prepared_volume=row["total_prepared_volume"],
-            storage_temp=row["storage_temp"],
-            diameter=row["diameter"],
-            pl_emission=row["pl_emission"],
-            surface_ligands=row["surface_ligands"],
-            particle_size=row["particle_size"],
-            carboxyl_content=row["carboxyl_content"],
-            type=row["type"],
-            reference_doi=row["reference_doi"],
-            exposure_time_ms=row["exposure_time_ms"],
-            fps=row["fps"],
-            temperature_deg_c=float(row["temperature_deg_c"]),
-            notes=row["notes"],
-            files=files,
-        )
+    def _sample_from_row(self, row: dict) -> NanoparticleSample:
+        return NanoparticleSample.model_validate(row)
 
     def add_nanoparticle_sample_file(self, sample: NanoparticleSample, file: File) -> NanoparticleSample:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    f"SELECT files FROM {TABLE_NANOPARTICLE_SAMPLES} "
-                    f"WHERE {ID} = %s AND {EXPERIMENT_ID} = %s FOR UPDATE",
-                    (sample.id, sample.experiment_id),
-                )
+                # TODO: we dont save the files in that table!
+                cursor.execute(f"SELECT files FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s FOR UPDATE", (sample.id, sample.experiment_id))
                 row = cursor.fetchone()
                 if row is None:
                     raise LookupError(sample.id)
@@ -298,26 +213,20 @@ class NanoparticleMixin(NanoparticleDB):
         try:
             with connection.cursor() as cursor:
                 query = f"SELECT 1 FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
-                params = (experiment.experiment,)
+                params = (experiment.experiment_id,)
                 if responsible_person is not None:
                     query += f" AND {RESPONSIBLE} = %s"
                     params += (responsible_person,)
-                cursor.execute(query + " FOR UPDATE", params)
+                query += " FOR UPDATE"
+                cursor.execute(query , params)
                 if cursor.fetchone() is None:
-                    raise LookupError(experiment.experiment)
+                    raise LookupError(experiment.experiment_id)
 
-                cursor.execute(
-                    f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} "
-                    f"WHERE {EXPERIMENT_ID} = %s FOR UPDATE",
-                    (experiment.experiment,),
-                )
+                cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment.experiment_id,))
                 if cursor.fetchone() is None:
-                    raise LookupError(experiment.experiment)
+                    raise LookupError(experiment.experiment_id)
 
-                cursor.execute(
-                    f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s",
-                    (experiment.experiment,),
-                )
+                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment.experiment_id,))
                 self._insert_experiment_setup(cursor, experiment)
             connection.commit()
         except Exception:
@@ -337,22 +246,12 @@ class NanoparticleMixin(NanoparticleDB):
                 if cursor.fetchone() is None:
                     raise LookupError(experiment_id)
 
-                cursor.execute(
-                    f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} "
-                    f"WHERE {EXPERIMENT_ID} = %s FOR UPDATE",
-                    (experiment_id,),
-                )
+                cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment_id,))
                 if cursor.fetchone() is None:
                     raise LookupError(experiment_id)
 
-                cursor.execute(
-                    f"DELETE FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s",
-                    (experiment_id,),
-                )
-                cursor.execute(
-                    f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s",
-                    (experiment_id,),
-                )
+                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
+                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
             connection.commit()
         except Exception:
             connection.rollback()
