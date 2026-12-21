@@ -5,6 +5,7 @@
 	import InfectionExperiments   from './infection/Experiments.svelte';
 	import InfectionSampleDisplay from './infection/SampleDisplay.svelte';
 	import NanoparticleTracking   from './nanoparticles/Tracking.svelte';
+	import NptDisplay             from './nanoparticles/Display.svelte';
 	import Sequences              from './sequencing/Sequences.svelte';
 	import SequencingDisplay      from './sequencing/Display.svelte';
 	import UserDisplay            from './UserDisplay.svelte';
@@ -18,7 +19,7 @@
     });
 
     function displayNPT(npt){
-        detail      = 'npt';
+        detail.type = 'npt';
         detail.data = npt;
     }
 
@@ -85,4 +86,8 @@
 
 {#if detail.type == 'sample'}
 <InfectionSampleDisplay sample={detail.data} />
+{/if}
+
+{#if detail.type == 'npt'}
+<NptDisplay npt={detail.data} />
 {/if}
