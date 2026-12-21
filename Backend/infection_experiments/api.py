@@ -66,7 +66,7 @@ class InfectionExperimentAPI(APIRouter):
             # Fall back to a random UUID if the upload came without a filename.
             filename = file.filename or str(uuid4())
             # Persist the bytes on disk/in S3 under <root>/experiment/<experiment_id>/sample/<sample_id>/<filename>.
-            storage = await self.storage.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "sample", str(sample_id), filename))
+            storage = await self.storage.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "infection", "sample", str(sample_id), filename))
             try:
                 # Register the stored file in the database.
                 file = self.file_db.store(storage, file.filename or storage.id, description, session.user.id, upload_date)

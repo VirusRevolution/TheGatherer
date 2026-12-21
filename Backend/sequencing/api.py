@@ -17,7 +17,7 @@ from typing                  import Annotated, NoReturn
 
 
 class SequencingAPI(APIRouter):
-    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB, top_level_db: TopLevelDB, file_db: FileDB, store: FileStore):
+    def __init__(self, session_manager: SessionManager, sequencing_db: SequencingDB, top_level_db: TopLevelDB, file_db: FileDB, file_store: FileStore):
         super().__init__()
         self._sequencing_db = sequencing_db
         self._top_level_db  = top_level_db
@@ -52,15 +52,26 @@ class SequencingAPI(APIRouter):
                 self._raise_integrity_error(error)
 
         async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: SampleId, session: Annotated[SessionData, Depends(session_manager)], upload_date: Annotated[datetime | None, Form()] = None) -> Sample:
+            # Make sure the experiment exists and the caller is allowed to act on it.
             experiment = self.check_experiment_access(session.user, experiment_id)
+
+            # The sample must belong to this experiment.
             samples = self._sequencing_db.get_samples(experiment_id, sample_id)
             if not samples:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
-            storage = await store.store(file, batch_id=experiment.batch, relative_file_path=Path("sequencing", str(uuid4())))
+
+            # Fall back to a random UUID if the upload came without a filename.
+            filename = file.filename or str(uuid4())
+
+            # Persist the bytes on disk/in S3 under <root>/experiment/<experiment_id>/sample/<sample_id>/<filename>.
+            storage = await file_store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "sequencing", "sample", str(sample_id), filename))
             try:
+                # Register the stored file in the database.
                 file = file_db.store(storage, file.filename or storage.id, description, session.user.id, upload_date)
             except FileAlreadyUploaded as fau:
-                await store.remove(storage.location)
+                # An identical file already exists: delete the just-uploaded
+                # duplicate from storage and reuse the original DB record.
+                await file_store.remove(storage.location)
                 file = fau.existing_copy
             return self._sequencing_db.add_sequencing_sample_file(samples[0], file)
 
