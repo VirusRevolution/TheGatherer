@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, model_validator
 from model.base import BatchId, CreationTime, ExperimentId, FileId
 
-class InfectionBatchDetails(BaseModel):
+class BatchDetails(BaseModel):
     batch_id: BatchId
     batch_number: str
     batch_prep_date: datetime | None = None

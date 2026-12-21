@@ -2,7 +2,7 @@ from database.constants     import *
 from database.infection_api import InfectionExperimentDB
 from logging                import getLogger
 from model.base             import BatchId, ExperimentId, File, UserId
-from model.infection        import InfectionBatchDetails, Propagation, Sample, Virus
+from model.infection        import BatchDetails, Propagation, Sample, Virus
 from pymysql                import IntegrityError
 from pymysql.cursors        import DictCursor
 
@@ -73,12 +73,12 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         LOG.debug(f"{TABLE_INFECTION_SAMPLE_FILES} table created or already exists")
 
 
-    def list_infection_batches(self, batch_id: str) -> list[InfectionBatchDetails]:
+    def list_infection_batches(self, batch_id: str) -> list[BatchDetails]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s ORDER BY {BATCH_NUMBER}",(batch_id,),)
             return [self._infection_batch_from_row(row) for row in cursor.fetchall()]
 
-    def create_infection_batch(self, batch: InfectionBatchDetails) -> InfectionBatchDetails:
+    def create_infection_batch(self, batch: BatchDetails) -> BatchDetails:
         data = batch.model_dump()
         columns = ", ".join(data)
         values = ", ".join(f"%({column})s" for column in data)
@@ -228,7 +228,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             connection.rollback()
             raise
 
-    def get_batch_details(self, batch_id: BatchId) -> InfectionBatchDetails | None:
+    def get_batch_details(self, batch_id: BatchId) -> BatchDetails | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_INFECTION_BATCHES} WHERE {BATCH_ID} = %s"
@@ -286,11 +286,11 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
 
     @staticmethod
-    def _infection_batch_from_row(row: dict) -> InfectionBatchDetails:
+    def _infection_batch_from_row(row: dict) -> BatchDetails:
         for column in (MATERIAL_VOLUME, TITER):
             if row[column] is not None:
                 row[column] = str(row[column])
-        return InfectionBatchDetails.model_validate(row)
+        return BatchDetails.model_validate(row)
 
     @staticmethod
     def _infection_sample_from_row(row: dict) -> Sample:

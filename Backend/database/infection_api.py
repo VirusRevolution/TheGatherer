@@ -1,6 +1,6 @@
 from database.constants import not_implemented
 from model.base         import BatchId, ExperimentId, File, UserId
-from model.infection    import InfectionBatchDetails, Sample
+from model.infection    import BatchDetails, Sample
 
 class InfectionExperimentDB:
     """
@@ -13,10 +13,10 @@ class InfectionExperimentDB:
     def _create_infection_tables(self):
         not_implemented()
 
-    def list_infection_batches(self, batch_id: str) -> list[InfectionBatchDetails]:
+    def list_infection_batches(self, batch_id: str) -> list[BatchDetails]:
         not_implemented()
 
-    def create_infection_batch(self, batch: InfectionBatchDetails) -> InfectionBatchDetails:
+    def create_infection_batch(self, batch: BatchDetails) -> BatchDetails:
         not_implemented()
 
     def create_infection_experiment(self, experiment: InfectionExperimentWrite) -> None:
@@ -37,7 +37,7 @@ class InfectionExperimentDB:
     def delete_infection_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
         not_implemented()
 
-    def get_batch_details(self, batch_id: BatchId) -> InfectionBatchDetails | None:
+    def get_batch_details(self, batch_id: BatchId) -> BatchDetails | None:
         not_implemented()
 
     def list_infection_samples(self, experiment_id: ExperimentId):

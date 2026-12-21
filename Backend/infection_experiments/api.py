@@ -7,7 +7,7 @@ from fastapi                import APIRouter, Depends, HTTPException, status, Up
 from filestore.filestore    import FileStore
 from model.base             import BatchId, Experiment, ExperimentId, SampleId
 from model.errors           import FileAlreadyUploaded
-from model.infection        import InfectionBatchDetails, Sample
+from model.infection        import BatchDetails, Sample
 from model.user             import SessionData
 from pathlib                import Path
 from session.manager        import SessionManager
@@ -30,7 +30,7 @@ class InfectionExperimentAPI(APIRouter):
                 raise HTTPException(status.HTTP_409_CONFLICT, "The sample could not be added for this batch and aliquot.")
             return sample
 
-        def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> InfectionBatchDetails:
+        def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> BatchDetails:
             batch = self.infection_experiments.get_batch_details(batch_id)
             if batch is None:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No batch data for id = {batch_id}")
@@ -40,7 +40,7 @@ class InfectionExperimentAPI(APIRouter):
             return self.infection_experiments.list_infection_samples(experiment_id)
 
 
-        def save_batch_details(batch_id: BatchId, details: InfectionBatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> InfectionBatchDetails:
+        def save_batch_details(batch_id: BatchId, details: BatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> BatchDetails:
             batch = self.infection_experiments.get_batch_details(batch_id)
             if batch:
                 raise HTTPException(status.HTTP_409_CONFLICT, f"Batch details for Batch {batch_id} already present!")

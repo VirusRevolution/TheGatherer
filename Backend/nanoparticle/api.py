@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from filestore.filestore import FileStore
 from model.base import BatchId, Experiment, ExperimentId, UserId
 from model.errors import FileAlreadyUploaded
-from model.nanoparticle import NanoparticleBatchDetails, NanoparticleExperimentSetup, NanoparticleSample
+from model.nanoparticle import BatchDetails, ExperimentSetup, Sample
 from model.user import SessionData
 from pathlib import Path
 from pymysql.err import IntegrityError
@@ -20,7 +20,7 @@ class NanoparticleAPI(APIRouter):
         super().__init__()
         self._top_level_db    = top_level_db
 
-        def add_sample(experiment_id: ExperimentId, sample: NanoparticleSample, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
+        def add_sample(experiment_id: ExperimentId, sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             if sample.experiment_id != experiment_id:
@@ -32,7 +32,7 @@ class NanoparticleAPI(APIRouter):
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
-        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
             try:
                 parsed_sample_id = int(sample_id)
             except ValueError:
@@ -52,7 +52,7 @@ class NanoparticleAPI(APIRouter):
                 stored_file = error.existing_copy
             return nanoparticle_db.add_nanoparticle_sample_file(sample, stored_file)
 
-        def create_experiment(nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
+        def create_experiment(nanoparticle: ExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> ExperimentSetup:
             experiment = self._get_experiment_or_404(nanoparticle.experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             try:
@@ -68,7 +68,7 @@ class NanoparticleAPI(APIRouter):
             except LookupError as error:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle experiment {experiment_id!r} does not exist") from error
 
-        def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
+        def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> ExperimentSetup:
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             nanoparticle = nanoparticle_db.get_nanoparticle_experiment(experiment_id)
@@ -76,16 +76,16 @@ class NanoparticleAPI(APIRouter):
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle data for experiment {experiment_id!r} does not exist")
             return nanoparticle
 
-        def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[NanoparticleSample]:
+        def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[Sample]:
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             return nanoparticle_db.get_nanoparticle_samples(experiment_id)
 
-        def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[NanoparticleExperimentSetup]:
+        def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[ExperimentSetup]:
             responsible_person = None if session.user.is_admin else session.user.id
             return nanoparticle_db.list_nanoparticle_experiments(responsible_person)
 
-        def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleBatchDetails:
+        def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> BatchDetails:
             batch = top_level_db.get_batch(batch_id)
             if batch is None:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No batch data for id = {batch_id}")
@@ -95,7 +95,7 @@ class NanoparticleAPI(APIRouter):
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No nanoparticle batch data for id = {batch_id}")
             return details
 
-        def save_batch_details(batch_id: BatchId, details: NanoparticleBatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleBatchDetails:
+        def save_batch_details(batch_id: BatchId, details: BatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> BatchDetails:
             if details.batch_id != batch_id:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path batch_id must match the nanoparticle batch_id")
             batch = top_level_db.get_batch(batch_id)
@@ -109,7 +109,7 @@ class NanoparticleAPI(APIRouter):
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
-        def update_experiment(experiment_id: ExperimentId, nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> None:
+        def update_experiment(experiment_id: ExperimentId, nanoparticle: ExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> None:
             if nanoparticle.experiment_id != experiment_id:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path experiment_id must match the nanoparticle experiment")
             experiment = self._get_experiment_or_404(experiment_id)

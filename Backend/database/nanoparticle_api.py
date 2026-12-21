@@ -1,9 +1,9 @@
 from database.constants import not_implemented
 from model.base import BatchId, ExperimentId, File, UserId
 from model.nanoparticle import (
-    NanoparticleBatchDetails,
-    NanoparticleExperimentSetup,
-    NanoparticleSample,
+    BatchDetails,
+    ExperimentSetup,
+    Sample,
 )
 
 
@@ -13,35 +13,35 @@ class NanoparticleDB:
     def _create_nanoparticle_tables(self):
         not_implemented()
 
-    def add_nanoparticle_sample(self, experiment_id: ExperimentId, sample: NanoparticleSample) -> NanoparticleSample:
+    def add_nanoparticle_sample(self, experiment_id: ExperimentId, sample: Sample) -> Sample:
         not_implemented()
 
-    def add_nanoparticle_sample_file(self, sample: NanoparticleSample, file: File) -> NanoparticleSample:
+    def add_nanoparticle_sample_file(self, sample: Sample, file: File) -> Sample:
         not_implemented()
 
-    def create_nanoparticle_batch(self, batch: NanoparticleBatchDetails) -> NanoparticleBatchDetails:
+    def create_nanoparticle_batch(self, batch: BatchDetails) -> BatchDetails:
         not_implemented()
 
-    def create_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup) -> NanoparticleExperimentSetup:
+    def create_nanoparticle_experiment(self, experiment: ExperimentSetup) -> ExperimentSetup:
         not_implemented()
 
     def delete_nanoparticle_experiment(self, experiment_id: ExperimentId, responsible_person: UserId | None = None) -> None:
         not_implemented()
 
-    def get_nanoparticle_batch_details(self, batch_id: BatchId) -> NanoparticleBatchDetails | None:
+    def get_nanoparticle_batch_details(self, batch_id: BatchId) -> BatchDetails | None:
         not_implemented()
 
-    def get_nanoparticle_experiment(self, experiment_id: ExperimentId) -> NanoparticleExperimentSetup | get:
+    def get_nanoparticle_experiment(self, experiment_id: ExperimentId) -> ExperimentSetup | get:
         not_implemented()
 
-    def get_nanoparticle_sample(self, sample_id: int, experiment_id: ExperimentId) -> NanoparticleSample | None:
+    def get_nanoparticle_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
         not_implemented()
 
-    def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[NanoparticleSample]:
+    def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[Sample]:
         not_implemented()
 
-    def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[NanoparticleExperimentSetup]:
+    def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[ExperimentSetup]:
         not_implemented()
 
-    def update_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup, responsible_person: UserId | None = None) -> NanoparticleExperimentSetup:
+    def update_nanoparticle_experiment(self, experiment: ExperimentSetup, responsible_person: UserId | None = None) -> ExperimentSetup:
         not_implemented()

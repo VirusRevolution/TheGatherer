@@ -3,12 +3,12 @@ from pydantic import BaseModel
 from model.base import BatchId, ExperimentId, FileId, ProjectGroup
 
 
-class NanoparticleBatchDetails(BaseModel):
+class BatchDetails(BaseModel):
     batch_id: BatchId
     source_group: str | None = None
 
 
-class NanoparticleExperimentSetup(BaseModel):
+class ExperimentSetup(BaseModel):
     experiment_id: ExperimentId
     measurement_technique: str | None = None
     description: str | None = None
@@ -28,7 +28,7 @@ class NanoparticleExperimentSetup(BaseModel):
     notes: str | None = None
 
 
-class NanoparticleSample(BaseModel):
+class Sample(BaseModel):
     id: int
     experiment_id: ExperimentId                 # I am not sure if should be experiment_id or experiment (NanoparticleExperimentSetup)
     name: str
