@@ -4,6 +4,7 @@ from database.constants                import *
 from database.mariadb.file_mixin       import FileMixin
 from database.mariadb.infection_mixin  import InfectionExperimentMixin
 from database.mariadb.project_mixin    import ProjectMixin
+from database.mariadb.raman_mixin      import RamanMixin
 from database.mariadb.sequencing_mixin import SequencingMixin
 from database.mariadb.session_mixin    import SessionMixin
 from database.mariadb.toplevel_mixin   import TopLevelMixin
@@ -16,7 +17,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, RamanMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -156,6 +157,10 @@ class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, SequencingMixin
         self._create_infection_tables()
         return 7
 
+    def _update7(self) -> int:
+        self._create_raman_tables()
+        return 8
+
     def _update_tables(self):
         """
         create/update tables as required
@@ -176,6 +181,8 @@ class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, SequencingMixin
             db_version = self._update5()
         if db_version == 6:
             db_version = self._update6()
+        if db_version == 7:
+            db_version = self._update7()
 
         # create/update tables here
 

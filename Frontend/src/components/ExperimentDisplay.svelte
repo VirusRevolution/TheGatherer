@@ -4,6 +4,8 @@
 	import ExperimentDisplay from './ExperimentDisplay.svelte';
 	import InfectionExperiments from './InfectionExperiments.svelte';
 	import InfectionSampleDisplay from './InfectionSampleDisplay.svelte';
+	import Raman             from './Raman.svelte';
+	import RamanDisplay      from './RamanDisplay.svelte';
 	import Sequences         from './Sequences.svelte';
 	import SequencingDisplay from './SequencingDisplay.svelte';
 	import UserDisplay       from './UserDisplay.svelte';
@@ -24,6 +26,11 @@
     function displaySequencing(sequencing){
         detail.type = 'seq';
         detail.data = sequencing;
+    }
+
+    function displayRaman(raman){
+        detail.type = 'raman';
+        detail.data = raman;
     }
 
     function resetOnExperimentChange(){
@@ -69,11 +76,16 @@
     <p>{experiment.description}</p>
 
     <Sequences {experiment} {displaySequencing} {selected} />
+    <Raman {experiment} {displayRaman} {selected} />
     <InfectionExperiments {experiment} {displaySample} bind:selected />
 </section>
 
 {#if detail.type == 'seq'}
 <SequencingDisplay sequencing={detail.data} />
+{/if}
+
+{#if detail.type == 'raman'}
+<RamanDisplay raman={detail.data} />
 {/if}
 
 {#if detail.type == 'sample'}
