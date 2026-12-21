@@ -1,23 +1,15 @@
-import json
-import traceback
-
-from database.constants import *
+import json, traceback
+from database.constants        import *
 from database.nanoparticle_api import NanoparticleDB
-from logging import getLogger
-from model.base import BatchId, ExperimentId, File, UserId
-from model.nanoparticle import (
-    NanoparticleBatchDetails,
-    NanoparticleExperimentSetup,
-    NanoparticleSample,
-)
-from pymysql.cursors import DictCursor
+from logging                   import getLogger
+from model.base                import BatchId, ExperimentId, File, UserId
+from model.nanoparticle        import NanoparticleBatchDetails, NanoparticleExperimentSetup, NanoparticleSample
+from pymysql.cursors           import DictCursor
 
 
 LOG = getLogger("MariaDB/Nanoparticle")
 
-
 class NanoparticleMixin(NanoparticleDB):
-
     def _create_nanoparticle_tables(self) -> None:
         connection = self.connection()
         with connection.cursor() as cursor:
@@ -76,6 +68,17 @@ class NanoparticleMixin(NanoparticleDB):
         connection.commit()
         LOG.debug("Nanoparticle tables created or already exist")
 
+
+    def _insert_experiment_setup(self, cursor, setup: NanoparticleExperimentSetup) -> None:
+        data    = setup.model_dump()
+        columns = ", ".join( list(data))
+        values  = ", ".join(["%s"] * len(data))
+        query   = f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({values})"
+        cursor.execute(query,data.values())
+
+    def _sample_from_row(self, row: dict) -> NanoparticleSample:
+        return NanoparticleSample.model_validate(row)
+
     def create_nanoparticle_batch(self, batch: NanoparticleBatchDetails) -> NanoparticleBatchDetails:
         connection = self.connection()
         try:
@@ -86,14 +89,6 @@ class NanoparticleMixin(NanoparticleDB):
         except Exception:
             connection.rollback()
             raise
-
-    def get_nanoparticle_batch_details(self, batch_id: BatchId) -> NanoparticleBatchDetails | None:
-        with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_BATCH_DETAILS} WHERE {BATCH_ID} = %s", (batch_id,))
-            row = cursor.fetchone()
-            if row is None:
-                return None
-            return NanoparticleBatchDetails(batch_id=row[BATCH_ID], source_group=row["source_group"])
 
     def create_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup) -> NanoparticleExperimentSetup:
         connection = self.connection()
@@ -107,30 +102,13 @@ class NanoparticleMixin(NanoparticleDB):
             traceback.print_exc()
             raise
 
-    def _insert_experiment_setup(self, cursor, setup: NanoparticleExperimentSetup) -> None:
-        data    = setup.model_dump()
-        columns = ", ".join( list(data))
-        values  = ", ".join(["%s"] * len(data))
-        query   = f"INSERT INTO {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} ({columns}) VALUES ({values})"
-        cursor.execute(query,data.values())
-
-    def get_nanoparticle_experiment(self, experiment_id: ExperimentId) -> NanoparticleExperimentSetup | None:
+    def get_nanoparticle_batch_details(self, batch_id: BatchId) -> NanoparticleBatchDetails | None:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
-            setup_row = cursor.fetchone()
-            if setup_row is None:
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_BATCH_DETAILS} WHERE {BATCH_ID} = %s", (batch_id,))
+            row = cursor.fetchone()
+            if row is None:
                 return None
-            return self._setup_from_row(setup_row)
-
-    def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[NanoparticleExperimentSetup]:
-        with self.connection().cursor(cursor=DictCursor) as cursor:
-            query = f"SELECT setup.* FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} setup JOIN {TABLE_EXPERIMENTS} experiment ON experiment.{ID} = setup.{EXPERIMENT_ID}"
-            params = ()
-            if responsible_person is not None:
-                query += f" WHERE experiment.{RESPONSIBLE} = %s"
-                params = (responsible_person,)
-            cursor.execute(query + f" ORDER BY setup.{EXPERIMENT_ID}", params)
-            return [ self._setup_from_row(row) for row in cursor.fetchall() ]
+            return NanoparticleBatchDetails(batch_id=row[BATCH_ID], source_group=row["source_group"])
 
     def _setup_from_row(self, row: dict) -> NanoparticleExperimentSetup:
         return NanoparticleExperimentSetup.model_validate(row)
@@ -158,20 +136,6 @@ class NanoparticleMixin(NanoparticleDB):
         except Exception:
             connection.rollback()
             raise
-
-    def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[NanoparticleSample]:
-        with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID}", (experiment_id,))
-            return [self._sample_from_row(row) for row in cursor.fetchall()]
-
-    def get_nanoparticle_sample(self, sample_id: int, experiment_id: ExperimentId) -> NanoparticleSample | None:
-        with self.connection().cursor(cursor=DictCursor) as cursor:
-            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s", (sample_id, experiment_id))
-            row = cursor.fetchone()
-            return None if row is None else self._sample_from_row(row)
-
-    def _sample_from_row(self, row: dict) -> NanoparticleSample:
-        return NanoparticleSample.model_validate(row)
 
     def add_nanoparticle_sample_file(self, sample: NanoparticleSample, file: File) -> NanoparticleSample:
         connection = self.connection()
@@ -208,6 +172,59 @@ class NanoparticleMixin(NanoparticleDB):
             connection.rollback()
             raise
 
+    def delete_nanoparticle_experiment(self, experiment_id: ExperimentId, responsible_person: UserId | None = None) -> None:
+        connection = self.connection()
+        try:
+            with connection.cursor() as cursor:
+                query = f"SELECT 1 FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
+                params = (experiment_id,)
+                if responsible_person is not None:
+                    query += f" AND {RESPONSIBLE} = %s"
+                    params += (responsible_person,)
+                cursor.execute(query + " FOR UPDATE", params)
+                if cursor.fetchone() is None:
+                    raise LookupError(experiment_id)
+
+                cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment_id,))
+                if cursor.fetchone() is None:
+                    raise LookupError(experiment_id)
+
+                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
+                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+
+    def get_nanoparticle_experiment(self, experiment_id: ExperimentId) -> NanoparticleExperimentSetup | None:
+        with self.connection().cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
+            setup_row = cursor.fetchone()
+            if setup_row is None:
+                return None
+            return self._setup_from_row(setup_row)
+
+    def get_nanoparticle_sample(self, sample_id: int, experiment_id: ExperimentId) -> NanoparticleSample | None:
+        with self.connection().cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s", (sample_id, experiment_id))
+            row = cursor.fetchone()
+            return None if row is None else self._sample_from_row(row)
+
+    def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[NanoparticleSample]:
+        with self.connection().cursor(cursor=DictCursor) as cursor:
+            cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID}", (experiment_id,))
+            return [self._sample_from_row(row) for row in cursor.fetchall()]
+
+    def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[NanoparticleExperimentSetup]:
+        with self.connection().cursor(cursor=DictCursor) as cursor:
+            query = f"SELECT setup.* FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} setup JOIN {TABLE_EXPERIMENTS} experiment ON experiment.{ID} = setup.{EXPERIMENT_ID}"
+            params = ()
+            if responsible_person is not None:
+                query += f" WHERE experiment.{RESPONSIBLE} = %s"
+                params = (responsible_person,)
+            cursor.execute(query + f" ORDER BY setup.{EXPERIMENT_ID}", params)
+            return [ self._setup_from_row(row) for row in cursor.fetchall() ]
+
     def update_nanoparticle_experiment(self, experiment: NanoparticleExperimentSetup, responsible_person: UserId | None = None) -> None:
         connection = self.connection()
         try:
@@ -228,30 +245,6 @@ class NanoparticleMixin(NanoparticleDB):
 
                 cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment.experiment_id,))
                 self._insert_experiment_setup(cursor, experiment)
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-
-    def delete_nanoparticle_experiment(self, experiment_id: ExperimentId, responsible_person: UserId | None = None) -> None:
-        connection = self.connection()
-        try:
-            with connection.cursor() as cursor:
-                query = f"SELECT 1 FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
-                params = (experiment_id,)
-                if responsible_person is not None:
-                    query += f" AND {RESPONSIBLE} = %s"
-                    params += (responsible_person,)
-                cursor.execute(query + " FOR UPDATE", params)
-                if cursor.fetchone() is None:
-                    raise LookupError(experiment_id)
-
-                cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment_id,))
-                if cursor.fetchone() is None:
-                    raise LookupError(experiment_id)
-
-                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
-                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment_id,))
             connection.commit()
         except Exception:
             connection.rollback()
