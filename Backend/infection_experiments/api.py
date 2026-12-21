@@ -37,7 +37,7 @@ class InfectionExperimentAPI(APIRouter):
             return batch
 
         def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[Sample]:
-            return self.infection_experiments.list_samples(experiment_id)
+            return self.infection_experiments.list_infection_samples(experiment_id)
 
 
         def save_batch_details(batch_id: BatchId, details: InfectionBatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> InfectionBatchDetails:
@@ -60,7 +60,7 @@ class InfectionExperimentAPI(APIRouter):
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
             # The sample must belong to this experiment.
-            sample = self.infection_experiments.get_sample(sample_id, experiment_id)
+            sample = self.infection_experiments.get_infection_sample(sample_id, experiment_id)
             if not sample:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
             # Fall back to a random UUID if the upload came without a filename.
@@ -76,7 +76,7 @@ class InfectionExperimentAPI(APIRouter):
                 await self.storage.remove(storage.location)
                 file = fau.existing_copy
             # Link the file to the sample and return the updated sample.
-            return self.infection_experiments.add_sample_file(sample, file)
+            return self.infection_experiments.add_infection_sample_file(sample, file)
 
         self.add_api_route("/batch/{batch_id}", get_batch_details, methods=[GET])
         self.add_api_route("/batch/{batch_id}", save_batch_details, methods=[POST], status_code=status.HTTP_201_CREATED)

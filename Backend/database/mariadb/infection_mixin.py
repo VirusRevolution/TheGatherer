@@ -237,7 +237,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
                 return None
             return self._infection_batch_from_row(cursor.fetchone())
 
-    def list_samples(self, experiment_id: ExperimentId) -> list[Sample]:
+    def list_infection_samples(self, experiment_id: ExperimentId) -> list[Sample]:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
@@ -259,7 +259,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
 
         return samples
 
-    def get_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
+    def get_infection_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_INFECTION_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s"
@@ -269,7 +269,7 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sample = self._infection_sample_from_row(cursor.fetchone())
             return self._load_sample_files(cursor, [sample])[0]
 
-    def add_sample_file(self, sample: Sample, file: File) -> Sample:
+    def add_infection_sample_file(self, sample: Sample, file: File) -> Sample:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:

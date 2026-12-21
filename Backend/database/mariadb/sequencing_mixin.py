@@ -40,7 +40,7 @@ class SequencingMixin(SequencingDB):
         connection.commit()
         LOG.debug("Sequencing tables created or already exist")
 
-    def create_experiment(self, experiment: SequencingExperiment) -> SequencingExperiment:
+    def create_sequencing_experiment(self, experiment: SequencingExperiment) -> SequencingExperiment:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
@@ -53,7 +53,7 @@ class SequencingMixin(SequencingDB):
             traceback.print_exc()
             raise
 
-    def add_sample(self, sample: Sample) -> Sample:
+    def add_sequencing_sample(self, sample: Sample) -> Sample:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
@@ -67,7 +67,7 @@ class SequencingMixin(SequencingDB):
             raise
         return sample
 
-    def get_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
+    def get_sequencing_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
         connection = self.connection()
         samples    = []
         with connection.cursor(cursor=DictCursor) as cursor:
@@ -109,7 +109,7 @@ class SequencingMixin(SequencingDB):
                     sample_map[row[SAMPLE]].files.append(row[FILE])                
         return samples
 
-    def add_sample_file(self, sample: Sample, file: File) -> Sample:
+    def add_sequencing_sample_file(self, sample: Sample, file: File) -> Sample:
         connection = self.connection()
         try:
             with connection.cursor() as cursor:

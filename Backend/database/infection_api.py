@@ -40,11 +40,11 @@ class InfectionExperimentDB:
     def get_batch_details(self, batch_id: BatchId) -> InfectionBatchDetails | None:
         not_implemented()
 
-    def list_samples(self, experiment_id: ExperimentId):
+    def list_infection_samples(self, experiment_id: ExperimentId):
         not_implemented()
 
-    def get_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
+    def get_infection_sample(self, sample_id: int, experiment_id: ExperimentId) -> Sample | None:
         not_implemented()
 
-    def add_sample_file(self, sample: Sample, file: File) -> Sample:
+    def add_infection_sample_file(self, sample: Sample, file: File) -> Sample:
         not_implemented()

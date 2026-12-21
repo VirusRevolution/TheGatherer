@@ -31,12 +31,12 @@ class SequencingAPI(APIRouter):
 
         def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[Sample]:
             self.check_experiment_access(session.user, experiment_id)
-            return self._sequencing_db.get_samples(experiment_id)
+            return self._sequencing_db.get_sequencing_samples(experiment_id)
 
         def create_experiment(sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
             self.check_experiment_access(session.user, sequencing.experiment)
             try:
-                return self._sequencing_db.create_experiment(sequencing)
+                return self._sequencing_db.create_sequencing_experiment(sequencing)
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
@@ -45,7 +45,7 @@ class SequencingAPI(APIRouter):
             if not sample.id.strip():
                 raise HTTPException(422, "Enter a sample name")
             try:
-                return self._sequencing_db.add_sample(sample)
+                return self._sequencing_db.add_sequencing_sample(sample)
             except LookupError as error:
                 raise HTTPException(404, "Sequencing record does not exist") from error
             except IntegrityError as error:
@@ -56,7 +56,7 @@ class SequencingAPI(APIRouter):
             experiment = self.check_experiment_access(session.user, experiment_id)
 
             # The sample must belong to this experiment.
-            samples = self._sequencing_db.get_samples(experiment_id, sample_id)
+            samples = self._sequencing_db.get_sequencing_samples(experiment_id, sample_id)
             if not samples:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
 
@@ -73,7 +73,7 @@ class SequencingAPI(APIRouter):
                 # duplicate from storage and reuse the original DB record.
                 await file_store.remove(storage.location)
                 file = fau.existing_copy
-            return self._sequencing_db.add_sample_file(samples[0], file)
+            return self._sequencing_db.add_sequencing_sample_file(samples[0], file)
 
         def update_experiment(experiment_id: ExperimentId, sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
             if sequencing.experiment != experiment_id:
