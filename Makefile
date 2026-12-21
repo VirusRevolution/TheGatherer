@@ -74,6 +74,7 @@ local_s3: local_storage network
 		--volume ${STORAGE}/s3:/data \
 	    --network ${PROJECT}-net \
 	    -p 127.0.0.1:8333:8333 \
+	    -p 12535:12535 \
 		--env AWS_ACCESS_KEY_ID=$$(yq -r .storage.s3.key_id Backend/config.yml) \
 		--env AWS_SECRET_ACCESS_KEY=$$(yq -r .storage.s3.secret Backend/config.yml) \
 		--detach docker.io/chrislusf/seaweedfs
