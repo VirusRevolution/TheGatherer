@@ -16,12 +16,9 @@ from uuid import uuid4
 
 
 class NanoparticleAPI(APIRouter):
-    def __init__(self, session_manager: SessionManager, nanoparticle_db: NanoparticleDB, top_level_db: TopLevelDB, file_db: FileDB, store: FileStore):
+    def __init__(self, session_manager: SessionManager, nanoparticle_db: NanoparticleDB, top_level_db: TopLevelDB, file_db: FileDB, file_store: FileStore):
         super().__init__()
-        self._nanoparticle_db = nanoparticle_db
         self._top_level_db    = top_level_db
-        self._file_db         = file_db
-        self._store           = store
 
         def add_sample(experiment_id: ExperimentId, sample: NanoparticleSample, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
             experiment = self._get_experiment_or_404(experiment_id)
@@ -42,18 +39,18 @@ class NanoparticleAPI(APIRouter):
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Expected sample id to be integer, received {sample_id}")
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
-            sample = self._nanoparticle_db.get_nanoparticle_sample(parsed_sample_id, experiment_id)
+            sample = nanoparticle_db.get_nanoparticle_sample(parsed_sample_id, experiment_id)
             if sample is None:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No nanoparticle sample with id = {parsed_sample_id} in experiment {experiment_id}")
 
             filename = file.filename or str(uuid4())
-            storage = await self._store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "nanoparticle", str(parsed_sample_id), filename))
+            storage = await file_store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "nanoparticle", str(parsed_sample_id), filename))
             try:
-                stored_file = self._file_db.store(storage, filename, description, session.user.id, None, size=file.size)
+                stored_file = file_db.store(storage, filename, description, session.user.id, None, size=file.size)
             except FileAlreadyUploaded as error:
-                await self._store.remove(storage.location)
+                await file_store.remove(storage.location)
                 stored_file = error.existing_copy
-            return self._nanoparticle_db.add_nanoparticle_sample_file(sample, stored_file)
+            return nanoparticle_db.add_nanoparticle_sample_file(sample, stored_file)
 
         def create_experiment(nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
             experiment = self._get_experiment_or_404(nanoparticle.experiment_id)
@@ -89,7 +86,7 @@ class NanoparticleAPI(APIRouter):
             return nanoparticle_db.list_nanoparticle_experiments(responsible_person)
 
         def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleBatchDetails:
-            batch = self._top_level_db.get_batch(batch_id)
+            batch = top_level_db.get_batch(batch_id)
             if batch is None:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No batch data for id = {batch_id}")
             self._require_owner_or_admin(batch.responsible_person, session)
@@ -101,14 +98,14 @@ class NanoparticleAPI(APIRouter):
         def save_batch_details(batch_id: BatchId, details: NanoparticleBatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleBatchDetails:
             if details.batch_id != batch_id:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path batch_id must match the nanoparticle batch_id")
-            batch = self._top_level_db.get_batch(batch_id)
+            batch = top_level_db.get_batch(batch_id)
             if batch is None:
                 raise HTTPException(status.HTTP_412_PRECONDITION_FAILED, f"Unknown batch: {batch_id}!")
             self._require_owner_or_admin(batch.responsible_person, session)
-            if self._nanoparticle_db.get_nanoparticle_batch_details(batch_id) is not None:
+            if nanoparticle_db.get_nanoparticle_batch_details(batch_id) is not None:
                 raise HTTPException(status.HTTP_409_CONFLICT, f"Nanoparticle batch details for Batch {batch_id} already exist!")
             try:
-                return self._nanoparticle_db.create_nanoparticle_batch(details)
+                return nanoparticle_db.create_nanoparticle_batch(details)
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
