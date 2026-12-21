@@ -1,6 +1,6 @@
 FROM docker.io/alpine:latest
 LABEL maintainer "Stephan Richter <stephan.richter@uni-jena.de>"
-RUN apk add bash npm python3 py3-fastapi py3-pymysql py3-pip py3-yaml uvicorn
+RUN apk add bash npm python3 py3-boto3 py3-fastapi py3-pip py3-pymysql py3-python-multipart py3-yaml uvicorn
 EXPOSE 8000
 RUN echo '#!/bin/bash' > /launch \
  && echo 'cd /opt/crc/Frontend' >> /launch \
