@@ -1,7 +1,5 @@
 <script>
-	import UserSelector from '../autocomplete/UserSelector.svelte';
-
-	import { fields } from './fields.svelte';
+	import { setup_fields } from './fields.svelte';
 	import { post }   from '../../lib/api.svelte';
 
 	let { experiment, onSave } = $props();
@@ -44,15 +42,14 @@
 <p>{experiment.id}: {experiment.title}</p>
 <p>{experiment.description}</p>
 
+<h3>Sample Preparation</h3>
 <form {onsubmit}>
-	<h3>Sample Preparation</h3>
-
-	{#each fields as field}
+	{#each setup_fields as field}
 	<label>{field.replace(/_/g, ' ')}</label>
 	<input type="text" bind:value={data[field]} />
 	{/each}
 
-	<span />
+	<span></span>
 	<button type="submit" {disabled}>{saving ? 'Saving…' : 'Save tracking record'}</button>
 </form>
 {#if error}

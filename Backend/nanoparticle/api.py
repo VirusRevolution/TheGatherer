@@ -128,12 +128,12 @@ class NanoparticleAPI(APIRouter):
         self.add_api_route("", create_experiment, methods=[POST], status_code=status.HTTP_201_CREATED)
         self.add_api_route("/batch/{batch_id}", get_batch_details, methods=[GET])
         self.add_api_route("/batch/{batch_id}", save_batch_details, methods=[POST], status_code=status.HTTP_201_CREATED)
-        self.add_api_route("/experiment/{experiment_id}", get_samples, methods=[GET])
-        self.add_api_route("/experiment/{experiment_id}", add_sample, methods=[POST], status_code=status.HTTP_201_CREATED)
-        self.add_api_route("/experiment/{experiment_id}/sample/{sample_id}", add_sample_file, methods=[POST])
         self.add_api_route("/{experiment_id}", get_experiment, methods=[GET])
         self.add_api_route("/{experiment_id}", update_experiment, methods=[POST], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
+        self.add_api_route("/{experiment_id}/samples", get_samples, methods=[GET])
+        self.add_api_route("/{experiment_id}/samples", add_sample, methods=[POST], status_code=status.HTTP_201_CREATED)
+        self.add_api_route("/{experiment_id}/samples/{sample_id}/files", add_sample_file, methods=[POST])
 
     def _get_experiment_or_404(self, experiment_id: ExperimentId) -> Experiment:
         experiment = self._top_level_db.get_experiment(experiment_id)

@@ -51,7 +51,7 @@
 <button onclick={ev => form = true}>Add Nanoparticle Tracking Data</button>
 {/if}
 
-
+<!--
 <pre>
 	<code>
 		{JSON.stringify({experiment, nano_part}, null, 2)}

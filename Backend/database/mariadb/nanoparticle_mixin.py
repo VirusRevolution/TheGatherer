@@ -34,8 +34,7 @@ class NanoparticleMixin(NanoparticleDB):
                     {WAVEGUIDE_CHAR} TEXT,
                     {NOTES} TEXT,
                     PRIMARY KEY ({EXPERIMENT_ID})
-                )
-            """)
+                )""")
             cursor.execute(f"""
                 CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_SAMPLES} (
                     {ID} BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -63,8 +62,8 @@ class NanoparticleMixin(NanoparticleDB):
                     {FPS} INT NOT NULL,
                     {TEMP} DECIMAL(10, 3) NOT NULL,
                     {NOTES} TEXT
-                )
-            """)
+                )""")
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {TABLE_NANOPARTICLE_SAMPLE_FILES} ({SAMPLE_REF_NPT}, {FILE_REF}, PRIMARY KEY ({SAMPLE}, {FILE}))")
         connection.commit()
         LOG.debug("Nanoparticle tables created or already exist")
 
@@ -116,24 +115,23 @@ class NanoparticleMixin(NanoparticleDB):
     def add_nanoparticle_sample(self, experiment_id: ExperimentId, sample: NanoparticleSample) -> NanoparticleSample:
         connection = self.connection()
         try:
-            with connection.cursor() as cursor:
+            with connection.cursor(cursor=DictCursor) as cursor:
                 cursor.execute(f"SELECT 1 FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s FOR UPDATE", (experiment_id,))
                 if cursor.fetchone() is None:
                     raise LookupError(experiment_id)
 
                 data = sample.model_dump()
-                data.pop("id")
-                data["files"] = json.dumps(data["files"])
-                data[EXPERIMENT_ID] = experiment_id
-                data.pop("experiment_id", None)
+                data.pop(ID)
+                data.pop("files")
 
-                columns = ", ".join([EXPERIMENT_ID] + list(data))
-                placeholders = ", ".join(["%s"] * (len(data) + 1))
-                cursor.execute(f"INSERT INTO {TABLE_NANOPARTICLE_SAMPLES} ({columns}) VALUES ({placeholders})", (experiment_id,) + tuple(data.values()))
+                columns = ", ".join(data)
+                marks  = ", ".join(f"%({column})s" for column in data)
+                query   = f"INSERT INTO {TABLE_NANOPARTICLE_SAMPLES} ({columns}) VALUES ({marks})"
+                cursor.execute(query,data)
                 sample.id = cursor.lastrowid
             connection.commit()
             return sample
-        except Exception:
+        except Exception as ex:
             connection.rollback()
             raise
 
@@ -141,33 +139,12 @@ class NanoparticleMixin(NanoparticleDB):
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                # TODO: we dont save the files in that table!
-                cursor.execute(f"SELECT files FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s FOR UPDATE", (sample.id, sample.experiment_id))
-                row = cursor.fetchone()
-                if row is None:
-                    raise LookupError(sample.id)
-                files = json.loads(row[0]) if row[0] else []
-                if file.id in files:
-                    connection.rollback()
-                    sample.files = files
-                    return sample
-
-                cursor.execute(
-                    f"SELECT 1 FROM {TABLE_FILES} WHERE {ID} = %s",
-                    (file.id,),
-                )
-                if cursor.fetchone() is None:
-                    raise LookupError(file.id)
-
-                files.append(file.id)
-                cursor.execute(
-                    f"UPDATE {TABLE_NANOPARTICLE_SAMPLES} SET files = %s "
-                    f"WHERE {ID} = %s AND {EXPERIMENT_ID} = %s",
-                    (json.dumps(files), sample.id, sample.experiment_id),
-                )
+                # no need to update FILE with its existing value
+                query = f"INSERT IGNORE INTO {TABLE_NANOPARTICLE_SAMPLE_FILES} ({SAMPLE}, {FILE}) VALUES (%s, %s)"
+                cursor.execute(query, (sample.id, file.id))
                 connection.commit()
-                sample.files = files
-            return sample
+                sample.files.append(file.id)
+                return sample
         except Exception:
             connection.rollback()
             raise
@@ -208,12 +185,25 @@ class NanoparticleMixin(NanoparticleDB):
         with self.connection().cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {ID} = %s AND {EXPERIMENT_ID} = %s", (sample_id, experiment_id))
             row = cursor.fetchone()
-            return None if row is None else self._sample_from_row(row)
+            if row is None:
+                return None
+            sample = self._sample_from_row(row)
+            cursor.execute(f"SELECT {SAMPLE}, {FILE} FROM {TABLE_NANOPARTICLE_SAMPLE_FILES} WHERE {SAMPLE} = %s", (sample_id,))
+            for row in cursor.fetchall():
+                sample.files.append(row[FILE])
+            return sample
 
     def get_nanoparticle_samples(self, experiment_id: ExperimentId) -> list[NanoparticleSample]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
             cursor.execute(f"SELECT * FROM {TABLE_NANOPARTICLE_SAMPLES} WHERE {EXPERIMENT_ID} = %s ORDER BY {ID}", (experiment_id,))
-            return [self._sample_from_row(row) for row in cursor.fetchall()]
+            samples = [self._sample_from_row(row) for row in cursor.fetchall()]
+            if len(samples):
+                sample_map = {sample.id: sample for sample in samples}
+                marks     = ", ".join(["%s"] * len(sample_map))
+                cursor.execute(f"SELECT {SAMPLE}, {FILE} FROM {TABLE_NANOPARTICLE_SAMPLE_FILES} WHERE {SAMPLE} IN ({marks})", tuple(sample_map))
+                for row in cursor.fetchall():
+                    sample_map[row[SAMPLE]].files.append(row[FILE])
+            return samples
 
     def list_nanoparticle_experiments(self, responsible_person: UserId | None = None) -> list[NanoparticleExperimentSetup]:
         with self.connection().cursor(cursor=DictCursor) as cursor:

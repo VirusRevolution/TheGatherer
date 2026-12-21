@@ -31,18 +31,18 @@ class NanoparticleExperimentSetup(BaseModel):
 class NanoparticleSample(BaseModel):
     id: int
     experiment_id: ExperimentId                 # I am not sure if should be experiment_id or experiment (NanoparticleExperimentSetup)
-    sample_name: str
-    sample_label: str | None = None
+    name: str
+    label: str | None = None
     project_group_number: ProjectGroup
     contact_person: str
-    sample_prep_method: str
+    preparation_method: str
     stock_concentration: str
     observation_volume: int
     detectable_particles_per_frame: int
     dilution_factor: str
     final_concentration: str
     total_prepared_volume: int
-    storage_temp: int
+    storage_temperature: int
     diameter: str | None = None
     pl_emission: str | None = None
     surface_ligands: str | None = None
@@ -50,9 +50,9 @@ class NanoparticleSample(BaseModel):
     carboxyl_content: str | None = None
     type: str | None = None
     reference_doi: str | None = None
-    exposure_time_ms: int
+    exposure_time: int
     fps: int
-    temperature_deg_c: float
+    temperature: float
     notes: str | None = None
     files: list[FileId] = []
 

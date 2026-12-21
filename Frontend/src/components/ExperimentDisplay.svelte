@@ -5,7 +5,7 @@
 	import InfectionExperiments   from './infection/Experiments.svelte';
 	import InfectionSampleDisplay from './infection/SampleDisplay.svelte';
 	import NanoparticleTracking   from './nanoparticles/Tracking.svelte';
-	import NptDisplay             from './nanoparticles/Display.svelte';
+	import NptDisplay             from './nanoparticles/TrackingDisplay.svelte';
 	import Sequences              from './sequencing/Sequences.svelte';
 	import SequencingDisplay      from './sequencing/Display.svelte';
 	import UserDisplay            from './UserDisplay.svelte';

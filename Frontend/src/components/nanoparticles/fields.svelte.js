@@ -1,3 +1,3 @@
-export const fields = [
-  'measurement_technique', 'description', 'laser', 'objective_lens', 'delivery_fiber', 'fiber_holder', 'polarization_controller', 'optical_filter', 'camera', 'temperature_sensor', 'stage', 'microscope', 'fiber_type', 'waveguide_fabrication', 'waveguide_characteristics', 'notes'
-];
+export const setup_fields = [ 'measurement_technique', 'description', 'laser', 'objective_lens', 'delivery_fiber', 'fiber_holder', 'polarization_controller', 'optical_filter', 'camera', 'temperature_sensor', 'stage', 'microscope', 'fiber_type', 'waveguide_fabrication', 'waveguide_characteristics', 'notes' ];
+
+export const sample_fields = [ 'name', 'label', 'project_group_number', 'contact_person', 'preparation_method', 'stock_concentration', 'observation_volume', 'detectable_particles_per_frame', 'dilution_factor', 'final_concentration', 'total_prepared_volume', 'storage_temperature', 'diameter', 'pl_emission', 'surface_ligands', 'particle_size', 'carboxyl_content', 'type', 'reference_doi', 'exposure_time', 'fps', 'temperature', 'notes' ]

@@ -1,6 +1,4 @@
 <script>
-	import UserSelector from '../autocomplete/UserSelector.svelte';
-
 	import { post } from '../../lib/api.svelte';
 
 	let { experiment, onSave } = $props();

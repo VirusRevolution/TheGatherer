@@ -1,11 +1,12 @@
 <script>
-//    import Form, { fields } from './SampleForm.svelte';
-const fields = [];
+    import Form from './SampleForm.svelte';
+
     import FileForm from '../FileForm.svelte';
     import FileList from '../FileList.svelte';
     import Overlay  from '../Overlay.svelte';
 
     import { get }          from '../../lib/api.svelte';
+	import { sample_fields } from './fields.svelte';
 
 
     let { npt } = $props();
@@ -17,7 +18,7 @@ const fields = [];
     let saving = $state(false);
 
     async function loadSamples(){
-        const resp = await get(`nanoparticle/samples/${npt.experiment_id}`);
+        const resp = await get(`nanoparticle/${npt.experiment_id}/samples`);
         if (resp.ok) samples = await resp.json();
     }
 
@@ -31,13 +32,19 @@ const fields = [];
     }
 
     function onUpload(changedSample, complete) {
-        const sample = samples.find(sample => sample.id === changedSample.id && sample.experiment === changedSample.experiment);
+        const sample = samples.find(sample => sample.id === changedSample.id && sample.experiment_id === changedSample.experiment_id);
         if (sample) sample.files = changedSample.files;
         if (complete && uploadSample === sample) uploadSample = null;
     }
 
     $effect(loadSamples);
 </script>
+
+<style>
+    th{
+        text-transform: capitalize;
+    }
+</style>
 
 <h2>Samples</h2>
 <button onclick={() => showForm = true}>Add sample</button>
@@ -46,8 +53,8 @@ const fields = [];
     <table>
         <thead>
 			<tr>
-				{#each fields as [key, label] (key)}
-				<th scope="col">{label}</th>
+				{#each sample_fields as field}
+				<th scope="col">{field.replace('_',' ')}</th>
 				{/each}
                 <th scope="col">Files</th>
 			</tr>
@@ -55,14 +62,14 @@ const fields = [];
         <tbody>
             {#each samples as sample (sample.id)}
             <tr>
-                {#each fields as [key] (key)}
-                <td>{sample[key] ?? '—'}</td>
+                {#each sample_fields as field}
+                <td>{sample[field] ?? '—'}</td>
                 {/each}
                 <td><button onclick={() => uploadSample = sample}>Add file(s)</button></td>
             </tr>
             {#if sample.files.length}
             <tr>
-                <td colspan={fields.length + 1}><FileList file_ids={sample.files} /></td>
+                <td colspan={sample_fields.length + 1}><FileList file_ids={sample.files} /></td>
             </tr>
             {/if}
             {/each}
@@ -72,13 +79,13 @@ const fields = [];
 
 {#if showForm}
 <Overlay {overlayClosed}>
-    //<Form experimentId={npt.experiment_id} onSave={sampleSaved} bind:saving />
+    <Form experimentId={npt.experiment_id} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 
 {#if uploadSample}
 <Overlay overlayClosed={() => uploadSample = null}>
-    <FileForm caption="Add file to sample {uploadSample.id}" target="nanoparticle/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
+    <FileForm caption="Add file to sample {uploadSample.id}" target="nanoparticle/{encodeURIComponent(uploadSample.experiment_id)}/samples/{encodeURIComponent(uploadSample.id)}/files" {onUpload} />
 </Overlay>
 {/if}
 

@@ -101,7 +101,7 @@ class SequencingMixin(SequencingDB):
                         files=[]
                     )
                 )
-            if samples:
+            if len(samples):
                 sample_map = {sample.id: sample for sample in samples}
                 marks     = ", ".join(["%s"] * len(sample_map))
                 cursor.execute(f"SELECT {SAMPLE}, {FILE} FROM {TABLE_SEQUENCING_SAMPLE_FILES} WHERE {SAMPLE} IN ({marks})", tuple(sample_map))
