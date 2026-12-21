@@ -68,7 +68,7 @@
     </table>
     <p>{experiment.description}</p>
 
-    <Sequences {experiment} {displaySequencing} {selected} />
+    <Sequences {experiment} {displaySequencing} bind:selected />
     <InfectionExperiments {experiment} {displaySample} bind:selected />
 </section>
 
