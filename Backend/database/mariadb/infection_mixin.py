@@ -273,17 +273,15 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         connection = self.connection()
         try:
             with connection.cursor() as cursor:
-                query = f"INSERT INTO {TABLE_INFECTION_SAMPLE_FILES} ({SAMPLE}, {FILE}) VALUES (%s, %s)"
+                # no need to update FILE with its existing value
+                query = f"INSERT IGNORE INTO {TABLE_INFECTION_SAMPLE_FILES} ({SAMPLE}, {FILE}) VALUES (%s, %s)"
                 cursor.execute(query, (sample.id, file.id))
                 connection.commit()
                 sample.files.append(file.id)
                 return sample
-        except IntegrityError:
-            LOG.warning(f"File {file.name} already uploaded!")
-            sample = self.get_sample(sample.id, sample.experiment_id)
-            if not sample:
-                raise
-            return sample
+        except Exception:
+            connection.rollback()
+            raise
 
 
 

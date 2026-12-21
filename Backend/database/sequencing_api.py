@@ -15,7 +15,7 @@ class SequencingDB:
     def get_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
         not_implemented()
 
-    def add_sequencing_sample_file(self, sample: Sample, file: File) -> Sample:
+    def add_sample_file(self, sample: Sample, file: File) -> Sample:
         not_implemented()
 
     def get_sequencing_experiment(self, experiment: ExperimentId) -> SequencingExperiment | None:

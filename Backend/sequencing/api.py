@@ -73,7 +73,7 @@ class SequencingAPI(APIRouter):
                 # duplicate from storage and reuse the original DB record.
                 await file_store.remove(storage.location)
                 file = fau.existing_copy
-            return self._sequencing_db.add_sequencing_sample_file(samples[0], file)
+            return self._sequencing_db.add_sample_file(samples[0], file)
 
         def update_experiment(experiment_id: ExperimentId, sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
             if sequencing.experiment != experiment_id:

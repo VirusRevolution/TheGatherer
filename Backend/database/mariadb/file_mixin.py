@@ -41,7 +41,7 @@ class FileMixin(FileDB):
                     cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_FILES} WHERE {ID} = %s", (storage.id,))
                     date = cursor.fetchone()[0]
                 connection.commit()
-        except IntegrityError as ie:
+        except IntegrityError:
             # file with that hash has already been uploaded
             file = self.get_files([storage.id])[0]
             raise FileAlreadyUploaded(file)
