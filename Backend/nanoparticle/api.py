@@ -23,9 +23,53 @@ class NanoparticleAPI(APIRouter):
         self._file_db         = file_db
         self._store           = store
 
-        def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[NanoparticleExperimentSetup]:
-            responsible_person = None if session.user.is_admin else session.user.id
-            return nanoparticle_db.list_nanoparticle_experiments(responsible_person)
+        def add_sample(experiment_id: ExperimentId, sample: NanoparticleSample, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            if sample.experiment_id != experiment_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path experiment_id must match the sample experiment_id")
+            try:
+                return nanoparticle_db.add_nanoparticle_sample(experiment_id, sample)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND,"Nanoparticle experiment setup does not exist") from error
+            except IntegrityError as error:
+                self._raise_integrity_error(error)
+
+        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
+            try:
+                parsed_sample_id = int(sample_id)
+            except ValueError:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Expected sample id to be integer, received {sample_id}")
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            sample = self._nanoparticle_db.get_nanoparticle_sample(parsed_sample_id, experiment_id)
+            if sample is None:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"No nanoparticle sample with id = {parsed_sample_id} in experiment {experiment_id}")
+
+            filename = file.filename or str(uuid4())
+            storage = await self._store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "nanoparticle", str(parsed_sample_id), filename))
+            try:
+                stored_file = self._file_db.store(storage, filename, description, session.user.id, None, size=file.size)
+            except FileAlreadyUploaded as error:
+                await self._store.remove(storage.location)
+                stored_file = error.existing_copy
+            return self._nanoparticle_db.add_nanoparticle_sample_file(sample, stored_file)
+
+        def create_experiment(nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
+            experiment = self._get_experiment_or_404(nanoparticle.experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            try:
+                return nanoparticle_db.create_nanoparticle_experiment(nanoparticle)
+            except IntegrityError as error:
+                self._raise_integrity_error(error)
+
+        def delete_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> None:
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            try:
+                nanoparticle_db.delete_nanoparticle_experiment(experiment_id, None if session.user.is_admin else session.user.id)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle experiment {experiment_id!r} does not exist") from error
 
         def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
             experiment = self._get_experiment_or_404(experiment_id)
@@ -40,48 +84,9 @@ class NanoparticleAPI(APIRouter):
             self._require_owner_or_admin(experiment.responsible_person, session)
             return nanoparticle_db.get_nanoparticle_samples(experiment_id)
 
-        def create_experiment(nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleExperimentSetup:
-            experiment = self._get_experiment_or_404(nanoparticle.experiment_id)
-            self._require_owner_or_admin(experiment.responsible_person, session)
-            try:
-                return nanoparticle_db.create_nanoparticle_experiment(nanoparticle)
-            except IntegrityError as error:
-                self._raise_integrity_error(error)
-
-        def add_sample(experiment_id: ExperimentId, sample: NanoparticleSample, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
-            experiment = self._get_experiment_or_404(experiment_id)
-            self._require_owner_or_admin(experiment.responsible_person, session)
-            if sample.experiment_id != experiment_id:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path experiment_id must match the sample experiment_id")
-            try:
-                return nanoparticle_db.add_nanoparticle_sample(experiment_id, sample)
-            except LookupError as error:
-                raise HTTPException(status.HTTP_404_NOT_FOUND,"Nanoparticle experiment setup does not exist") from error
-            except IntegrityError as error:
-                self._raise_integrity_error(error)
-
-        def update_experiment(experiment_id: ExperimentId, nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> None:
-            if nanoparticle.experiment_id != experiment_id:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path experiment_id must match the nanoparticle experiment")
-            experiment = self._get_experiment_or_404(experiment_id)
-            self._require_owner_or_admin(experiment.responsible_person, session)
-            existing = nanoparticle_db.get_nanoparticle_experiment(experiment_id)
-            if existing is None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle data for experiment {experiment_id!r} does not exist")
-            try:
-                nanoparticle_db.update_nanoparticle_experiment(nanoparticle, None if session.user.is_admin else session.user.id)
-            except LookupError as error:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle experiment {experiment_id!r} does not exist") from error
-            except IntegrityError as error:
-                self._raise_integrity_error(error)
-
-        def delete_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> None:
-            experiment = self._get_experiment_or_404(experiment_id)
-            self._require_owner_or_admin(experiment.responsible_person, session)
-            try:
-                nanoparticle_db.delete_nanoparticle_experiment(experiment_id, None if session.user.is_admin else session.user.id)
-            except LookupError as error:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle experiment {experiment_id!r} does not exist") from error
+        def list_experiments(session: Annotated[SessionData, Depends(session_manager)]) -> list[NanoparticleExperimentSetup]:
+            responsible_person = None if session.user.is_admin else session.user.id
+            return nanoparticle_db.list_nanoparticle_experiments(responsible_person)
 
         def get_batch_details(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleBatchDetails:
             batch = self._top_level_db.get_batch(batch_id)
@@ -107,25 +112,20 @@ class NanoparticleAPI(APIRouter):
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
-        async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> NanoparticleSample:
-            try:
-                parsed_sample_id = int(sample_id)
-            except ValueError:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Expected sample id to be integer, received {sample_id}")
+        def update_experiment(experiment_id: ExperimentId, nanoparticle: NanoparticleExperimentSetup, session: Annotated[SessionData, Depends(session_manager)]) -> None:
+            if nanoparticle.experiment_id != experiment_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The path experiment_id must match the nanoparticle experiment")
             experiment = self._get_experiment_or_404(experiment_id)
             self._require_owner_or_admin(experiment.responsible_person, session)
-            sample = self._nanoparticle_db.get_nanoparticle_sample(parsed_sample_id, experiment_id)
-            if sample is None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, f"No nanoparticle sample with id = {parsed_sample_id} in experiment {experiment_id}")
-
-            filename = file.filename or str(uuid4())
-            storage = await self._store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "nanoparticle", str(parsed_sample_id), filename))
+            existing = nanoparticle_db.get_nanoparticle_experiment(experiment_id)
+            if existing is None:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle data for experiment {experiment_id!r} does not exist")
             try:
-                stored_file = self._file_db.store(storage, filename, description, session.user.id, None, size=file.size)
-            except FileAlreadyUploaded as error:
-                await self._store.remove(storage.location)
-                stored_file = error.existing_copy
-            return self._nanoparticle_db.add_nanoparticle_sample_file(sample, stored_file)
+                nanoparticle_db.update_nanoparticle_experiment(nanoparticle, None if session.user.is_admin else session.user.id)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, f"Nanoparticle experiment {experiment_id!r} does not exist") from error
+            except IntegrityError as error:
+                self._raise_integrity_error(error)
 
         self.add_api_route("", list_experiments, methods=[GET])
         self.add_api_route("", create_experiment, methods=[POST], status_code=status.HTTP_201_CREATED)
