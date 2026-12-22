@@ -3,6 +3,7 @@ from api.api                   import API
 from batches.api               import BatchApi
 from config.config             import config
 from database.mariadb.maria_db import MariaDB
+from electronmicroscopy.api    import ElectronMicroscopyAPI
 from logging                   import DEBUG, getLogger
 from fastapi                   import FastAPI
 from fastapi.middleware.cors   import CORSMiddleware
@@ -39,6 +40,7 @@ if __name__ == "__main__":
     app = FastAPI()
     app.include_router(API(),                                     prefix="/api")
     app.include_router(BatchApi(session_manager, database),       prefix="/api/batch")
+    app.include_router(ElectronMicroscopyAPI(session_manager, database, database, database, s3), prefix="/api/electronmicroscopy")
     app.include_router(FileApi(session_manager, database, database, s3), prefix="/api/file")
     app.include_router(InfectionExperimentAPI(session_manager, database, database, database, s3), prefix="/api/infection")
     app.include_router(NanoparticleAPI(session_manager, database, database, database, s3), prefix="/api/nanoparticle")

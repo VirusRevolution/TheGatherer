@@ -2,6 +2,7 @@ import json
 import pymysql, threading
 from config.config                     import config
 from database.constants                import *
+from database.mariadb.electronmicroscopy_mixin import ElectronMicroscopyMixin
 from database.mariadb.file_mixin       import FileMixin
 from database.mariadb.infection_mixin  import InfectionExperimentMixin
 from database.mariadb.nanoparticle_mixin import NanoparticleMixin
@@ -18,7 +19,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(ElectronMicroscopyMixin, FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -162,6 +163,10 @@ class MariaDB(FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMix
         self._create_nanoparticle_tables()
         return 8
 
+    def _update8(self) -> int:
+        self._create_electron_microscopy_tables()
+        return 9
+
     def _update_tables(self):
         """
         create/update tables as required
@@ -184,6 +189,8 @@ class MariaDB(FileMixin, InfectionExperimentMixin, NanoparticleMixin, ProjectMix
             db_version = self._update6()
         if db_version == 7:
             db_version = self._update7()
+        if db_version == 8:
+            db_version = self._update8()
 
         # create/update tables here
 
