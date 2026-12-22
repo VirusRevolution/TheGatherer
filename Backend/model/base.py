@@ -1,8 +1,12 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal, TypeAlias
+from typing import Literal, TypeAlias, NewType
 
 from pydantic import BaseModel
+
+"""
+NewType is used only on types, that SHALL NOT BE RESOLVED TO ITS BASE TYPE by get_model_description(…) in api.py!
+"""
 
 AliquotId    = str
 BatchId      = str
@@ -12,7 +16,7 @@ ExperimentId = str
 Hash         = str
 FileId       = Hash
 SampleId     = str
-UserId       = Email # this usually is an email address
+UserId       = NewType("UserId", Email) # this usually is an email address
 
 
 class ProjectGroup(StrEnum):

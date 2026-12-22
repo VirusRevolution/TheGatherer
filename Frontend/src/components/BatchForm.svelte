@@ -15,7 +15,8 @@
 
 	let { batch_id = null, onSave = defaultOnSave } = $props();
 
-    import UserSelector from '../components/autocomplete/UserSelector.svelte';
+	import AutoForm from './AutoForm.svelte';
+    import UserSelector from './autocomplete/UserSelector.svelte';
 
 	let data = $state({});
 
@@ -28,19 +29,19 @@
 	}
 
 	async function load(){
+	    let resp = await get(`model/Batch`);
 		if (!batch_id) return;
-		const resp = await get(`batch/${batch_id}`);
+		resp = await get(`batch/${batch_id}`);
 		if (resp.ok) data = await resp.json();
+	}
+
+	async function submit(json){
+		const resp = await post('batch', json);
+		if (resp.ok) onSave(await resp.json());
 	}
 
 	function reset(ev){
 		data.id = batch_id;
-	}
-
-	async function onsubmit(ev){
-	    ev.preventDefault();
-		const resp = await post(batch_id ? `batch/${batch_id}` : 'batch', data);
-		if (resp.ok) onSave(await resp.json());
 	}
 
 	onMount(load);
@@ -59,23 +60,5 @@
 {#if !batch_id}
 <h1>Add batch</h1>
 {/if}
-<form {onsubmit}>
-	<label>ID</label>
-	<input type="text" bind:value={data.id} placeholder="Batch ID"/>
 
-	<label>Virus</label>
-	<input type="text" bind:value={data.virus} placeholder="Virus" />
-
-	<label>Responsible person</label>
-	<UserSelector {commit} />
-
-	<span />
-	<button type="submit">
-		{#if batch_id}
-		Update batch data
-		{:else}
-		Create new batch
-		{/if}
-	</button>
-</form>
-
+<AutoForm model_name="Batch" button="Create new batch" onSave={submit} />
