@@ -14,25 +14,25 @@
 
 <style>
     .shadow{
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        right: 0;
-        left: 0;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        overflow: auto;
+        padding: 3.5rem 1rem 1.5rem;
+        box-sizing: border-box;
         background: rgba(0,0,0,0.8);
-        backdrop-filter: blur(3px)
+        backdrop-filter: blur(3px);
     }
     .overlay{
-	    position: absolute;
-	    top: 50%;
-	    left: 50%;
-	    transform: translateX(-50%) translateY(-50%);
+        margin: auto;
+        max-width: 100%;
     }
     button{
         position: fixed;
-        top: 0;
-        right: 0;
-        margin-top: 10px;
+        top: 10px;
+        right: 10px;
+        z-index: 1001;
     }
 </style>
 

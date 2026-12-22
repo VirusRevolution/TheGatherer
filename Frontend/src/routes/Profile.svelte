@@ -11,8 +11,11 @@
 
 <style>
     section{
-        width: 500px;
-        margin-left: calc(50% - 250px);
+        display: block;
+        width: min(500px, 100%);
+        margin: 0 auto;
+        padding: 0 1rem;
+        box-sizing: border-box;
     }
 </style>
 

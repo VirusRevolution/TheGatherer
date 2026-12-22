@@ -72,7 +72,7 @@ footer{
 	width: 100%;
 	background: black;
 	text-align: right;
-
+	z-index: 10;
 }
 .warn{
 	color: gold;
@@ -83,8 +83,8 @@ footer{
 section{
 	display: inline-table;
 	text-align: center;
-	//background: #333;
 	width: 100%;
+	box-sizing: border-box;
 }
 .slim tr>*:nth-child(n+3){
 	display: none;
@@ -99,6 +99,14 @@ section tr > *{
 section.experiment,
 .slim{
 	border: 1px solid gold;
+}
+section.batches,
+section.batch,
+section.aliquot,
+section.experiment{
+	display: inline-block;
+	vertical-align: top;
+	overflow-x: auto;
 }
 section.batches{
 	width: 100%;
@@ -119,10 +127,21 @@ section.aliquot.slim{
 	width: calc(25% - 5px);
 }
 section.experiment{
-	width: calc(25% - 7px);
+	width: calc(25% - 5px);
 }
 section.sequencing{
 	border-top: 1px solid gold;
+}
+
+@media (max-width: 900px) {
+	section.batches.slim,
+	section.batch,
+	section.batch.slim,
+	section.aliquot,
+	section.aliquot.slim,
+	section.experiment {
+		width: 100%;
+	}
 }
 
 .symbol {

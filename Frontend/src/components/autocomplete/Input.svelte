@@ -117,7 +117,7 @@ the methods:
     }
     div{
         position: absolute;
-        top: 30px;
+        top: 100%;
         left: 5px;
         z-index: 60;
         background: #222;

@@ -85,11 +85,16 @@
         text-align: center;
         border: 1px solid gray;
         border-radius: 20px;
-        position: absolute;
-        width: 400px;
-        height: 220px;
-        top: calc(50% - 110px);
-        left: calc(50% - 200px);
+        position: fixed;
+        width: min(400px, calc(100vw - 2rem));
+        min-height: 220px;
+        max-height: calc(100vh - 2rem);
+        overflow: auto;
+        padding: 1rem;
+        box-sizing: border-box;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
     }
     button{
         margin: 10px;
