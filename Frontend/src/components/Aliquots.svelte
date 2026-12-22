@@ -38,7 +38,7 @@
     }
 
     function overlayClosed(ev){
-        selected = null;
+        show_aliquot_form = false;
     }
 
     function onSave(aliquot){
