@@ -23,7 +23,7 @@
         saving = true;
         error = '';
         try {
-            const response = await post('raman/samples', sample);
+            const response = await post('raman-spectroscopy/samples', sample);
             if (!response.ok) {
                 const { detail } = await response.json();
                 error = typeof detail === 'string' ? detail : 'Check the sample fields.';
@@ -54,7 +54,7 @@
     }
 </style>
 
-<h2>Add Raman sample</h2>
+<h2>Add Raman spectroscopy sample</h2>
 <form onsubmit={saveSample}>
     {#each fields as [key, label, required] (key)}
         <label>

@@ -7,7 +7,7 @@
 			['concentration_mg_per_l', 'Concentration (mg/L)', 'decimal'],
 			['growth_expected', 'Growth expected', 'boolean'],
 			['experimentator', 'Experimentator', 'text'],
-			['raman_operator', 'Raman operator', 'text'],
+			['raman_spectroscopy_operator', 'Raman spectroscopy operator', 'text'],
 			['notes', 'Notes', 'notes'],
 		]],
 		['setup', 'Experiment Setup', [
@@ -48,7 +48,7 @@
 
 	async function onsubmit(ev){
 		ev.preventDefault();
-		const resp = await post('raman', data);
+		const resp = await post('raman-spectroscopy', data);
 		if (resp.ok) onSave(await resp.json());
 	}
 </script>
@@ -74,21 +74,21 @@
 	{#each groups as [group, title, fields] (group)}
 		<h3>{title}</h3>
 		{#each fields as [key, label, type] (key)}
-			<label for={`raman-${group}-${key}`}>{label}</label>
+			<label for={`raman-spectroscopy-${group}-${key}`}>{label}</label>
 			{#if type === 'boolean'}
-				<select id={`raman-${group}-${key}`} bind:value={data[group][key]}>
+				<select id={`raman-spectroscopy-${group}-${key}`} bind:value={data[group][key]}>
 					<option value={null}>N/A</option>
 					<option value={true}>Yes</option>
 					<option value={false}>No</option>
 				</select>
 			{:else if type === 'integer' || type === 'decimal'}
-				<input id={`raman-${group}-${key}`} type="number" step={type === 'integer' ? 1 : 'any'} bind:value={data[group][key]} />
+				<input id={`raman-spectroscopy-${group}-${key}`} type="number" step={type === 'integer' ? 1 : 'any'} bind:value={data[group][key]} />
 			{:else if type === 'notes'}
-				<textarea id={`raman-${group}-${key}`} bind:value={data[group][key]}></textarea>
+				<textarea id={`raman-spectroscopy-${group}-${key}`} bind:value={data[group][key]}></textarea>
 			{:else}
-				<input id={`raman-${group}-${key}`} type="text" bind:value={data[group][key]} />
+				<input id={`raman-spectroscopy-${group}-${key}`} type="text" bind:value={data[group][key]} />
 			{/if}
 		{/each}
 	{/each}
-	<button type="submit">Save Raman record</button>
+	<button type="submit">Save Raman spectroscopy record</button>
 </form>

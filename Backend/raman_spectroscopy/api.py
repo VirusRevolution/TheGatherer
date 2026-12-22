@@ -1,38 +1,38 @@
-from constants.misc         import GET, POST
-from database.file_api      import FileDB
-from database.raman_api     import RamanDB
-from database.top_level_api import TopLevelDB
-from datetime               import datetime
-from fastapi                import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
-from filestore.filestore    import FileStore
-from model.base             import Experiment, ExperimentId, SampleId
-from model.errors           import FileAlreadyUploaded
-from model.raman            import RamanExperiment, Sample
-from model.user             import SessionData, User
-from pathlib                import Path
-from pymysql.err            import IntegrityError
-from session.manager        import SessionManager
-from typing                 import Annotated, NoReturn
-from uuid                   import uuid4
+from constants.misc                     import GET, POST
+from database.file_api                  import FileDB
+from database.raman_spectroscopy_api    import RamanSpectroscopyDB
+from database.top_level_api             import TopLevelDB
+from datetime                           import datetime
+from fastapi                            import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from filestore.filestore                import FileStore
+from model.base                         import Experiment, ExperimentId, SampleId
+from model.errors                       import FileAlreadyUploaded
+from model.raman_spectroscopy           import RamanSpectroscopyExperiment, Sample
+from model.user                         import SessionData, User
+from pathlib                            import Path
+from pymysql.err                        import IntegrityError
+from session.manager                    import SessionManager
+from typing                             import Annotated, NoReturn
+from uuid                               import uuid4
 
 
-class RamanAPI(APIRouter):
-    def __init__(self, session_manager: SessionManager, raman_db: RamanDB, top_level_db: TopLevelDB, file_db: FileDB, file_store: FileStore):
+class RamanSpectroscopyAPI(APIRouter):
+    def __init__(self, session_manager: SessionManager, raman_spectroscopy_db: RamanSpectroscopyDB, top_level_db: TopLevelDB, file_db: FileDB, file_store: FileStore):
         super().__init__()
-        self._raman_db     = raman_db
+        self._raman_spectroscopy_db = raman_spectroscopy_db
         self._top_level_db = top_level_db
 
-        def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> RamanExperiment:
+        def get_experiment(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> RamanSpectroscopyExperiment:
             return self._get_experiment_or_404(experiment_id)
 
         def get_samples(experiment_id: ExperimentId, session: Annotated[SessionData, Depends(session_manager)]) -> list[Sample]:
             self.check_experiment_access(session.user, experiment_id)
-            return self._raman_db.get_raman_samples(experiment_id)
+            return self._raman_spectroscopy_db.get_raman_spectroscopy_samples(experiment_id)
 
-        def create_experiment(raman: RamanExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> RamanExperiment:
-            self.check_experiment_access(session.user, raman.experiment)
+        def create_experiment(raman_spectroscopy: RamanSpectroscopyExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> RamanSpectroscopyExperiment:
+            self.check_experiment_access(session.user, raman_spectroscopy.experiment)
             try:
-                return self._raman_db.create_raman_experiment(raman)
+                return self._raman_spectroscopy_db.create_raman_spectroscopy_experiment(raman_spectroscopy)
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
@@ -41,41 +41,41 @@ class RamanAPI(APIRouter):
             if not sample.id.strip():
                 raise HTTPException(422, "Enter a sample name")
             try:
-                return self._raman_db.add_raman_sample(sample)
+                return self._raman_spectroscopy_db.add_raman_spectroscopy_sample(sample)
             except LookupError as error:
-                raise HTTPException(404, "Raman record does not exist") from error
+                raise HTTPException(404, "Raman spectroscopy record does not exist") from error
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
         async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: SampleId, session: Annotated[SessionData, Depends(session_manager)], upload_date: Annotated[datetime | None, Form()] = None) -> Sample:
             experiment = self.check_experiment_access(session.user, experiment_id)
-            samples = self._raman_db.get_raman_samples(experiment_id, sample_id)
+            samples = self._raman_spectroscopy_db.get_raman_spectroscopy_samples(experiment_id, sample_id)
             if not samples:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, f"No sample with id = {sample_id} in experiment {experiment_id}")
 
             filename = file.filename or str(uuid4())
-            storage = await file_store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "raman", "sample", str(sample_id), filename))
+            storage = await file_store.store(file, batch_id=experiment.batch, relative_file_path=Path("experiment", experiment_id, "raman_spectroscopy", "sample", str(sample_id), filename))
             try:
                 stored_file = file_db.store(storage, file.filename or storage.id, description, session.user.id, upload_date)
             except FileAlreadyUploaded as error:
                 await file_store.remove(storage.location)
                 stored_file = error.existing_copy
-            return self._raman_db.add_raman_sample_file(samples[0], stored_file)
+            return self._raman_spectroscopy_db.add_raman_spectroscopy_sample_file(samples[0], stored_file)
 
-        self.add_api_route("", create_experiment, methods=[POST], status_code=status.HTTP_201_CREATED, response_model=RamanExperiment)
+        self.add_api_route("", create_experiment, methods=[POST], status_code=status.HTTP_201_CREATED, response_model=RamanSpectroscopyExperiment)
         self.add_api_route("/samples", add_sample, methods=[POST], status_code=201)
         self.add_api_route("/samples/{experiment_id}", get_samples, methods=[GET])
         self.add_api_route("/samples/{experiment_id}/files", add_sample_file, methods=[POST])
-        self.add_api_route("/{experiment_id}", get_experiment, methods=[GET], response_model=RamanExperiment)
+        self.add_api_route("/{experiment_id}", get_experiment, methods=[GET], response_model=RamanSpectroscopyExperiment)
 
-    def _get_experiment_or_404(self, experiment_id: ExperimentId) -> RamanExperiment:
+    def _get_experiment_or_404(self, experiment_id: ExperimentId) -> RamanSpectroscopyExperiment:
         experiment = self._top_level_db.get_experiment(experiment_id)
         if experiment is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Experiment {experiment_id!r} does not exist")
-        raman = self._raman_db.get_raman_experiment(experiment_id)
-        if raman is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Raman record for experiment {experiment_id!r} does not exist")
-        return raman
+        raman_spectroscopy = self._raman_spectroscopy_db.get_raman_spectroscopy_experiment(experiment_id)
+        if raman_spectroscopy is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Raman spectroscopy record for experiment {experiment_id!r} does not exist")
+        return raman_spectroscopy
 
     def check_experiment_access(self, user: User, experiment: ExperimentId) -> Experiment:
         experiment = self._top_level_db.get_experiment(experiment)

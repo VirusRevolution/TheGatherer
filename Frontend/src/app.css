@@ -118,7 +118,7 @@ section.aliquot.slim{
 section.experiment{
 	width: calc(25% - 7px);
 }
-section.sequencing, section.raman{
+section.sequencing, section.raman-spectroscopy{
 	border-top: 1px solid gold;
 }
 

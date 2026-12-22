@@ -9,7 +9,7 @@ class SamplePreparation(BaseModel):
     concentration_mg_per_l: float | None = None
     growth_expected: bool | None = None
     experimentator: str | None = None
-    raman_operator: str | None = None
+    raman_spectroscopy_operator: str | None = None
     notes: str | None = None
 
 
@@ -42,7 +42,7 @@ class ExperimentSetup(BaseModel):
     notes: str | None = None
 
 
-class RamanExperiment(BaseModel):
+class RamanSpectroscopyExperiment(BaseModel):
     experiment: ExperimentId
     preparation: SamplePreparation
     setup: ExperimentSetup

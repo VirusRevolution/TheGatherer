@@ -1,8 +1,8 @@
 <script>
-    import { groups } from './RamanForm.svelte';
-    import Samples from './RamanSampleList.svelte';
+    import { groups } from './RamanSpectroscopyForm.svelte';
+    import Samples from './RamanSpectroscopySampleList.svelte';
 
-    let { raman } = $props();
+    let { ramanSpectroscopy } = $props();
 
     function displayValue(value, type){
         if (type === 'boolean') {
@@ -13,7 +13,7 @@
     }
 </script>
 
-<section class="raman">
+<section class="raman-spectroscopy">
     <h1>Raman spectroscopy</h1>
     <table>
         {#each groups as [group, title, fields] (group)}
@@ -24,11 +24,11 @@
                 {#each fields as [key, label, type] (key)}
                     <tr>
                         <th scope="row">{label}</th>
-                        <td>{displayValue(raman[group][key], type)}</td>
+                        <td>{displayValue(ramanSpectroscopy[group][key], type)}</td>
                     </tr>
                 {/each}
             </tbody>
         {/each}
     </table>
-    <Samples {raman} />
+    <Samples {ramanSpectroscopy} />
 </section>

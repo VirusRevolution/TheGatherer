@@ -2,10 +2,10 @@
     import FileForm from './FileForm.svelte';
     import FileList from './FileList.svelte';
     import Overlay from './Overlay.svelte';
-    import RamanSampleForm, { fields } from './RamanSampleForm.svelte';
+    import RamanSpectroscopySampleForm, { fields } from './RamanSpectroscopySampleForm.svelte';
     import { get } from '../lib/api.svelte';
 
-    let { raman } = $props();
+    let { ramanSpectroscopy } = $props();
 
     let showForm = $state(false);
     let uploadSample = $state(null);
@@ -14,7 +14,7 @@
     let saving = $state(false);
 
     async function loadSamples(){
-        const resp = await get(`raman/samples/${raman.experiment}`);
+        const resp = await get(`raman-spectroscopy/samples/${ramanSpectroscopy.experiment}`);
         if (resp.ok) samples = await resp.json();
     }
 
@@ -69,13 +69,13 @@
 
 {#if showForm}
 <Overlay {overlayClosed}>
-    <RamanSampleForm experimentId={raman.experiment} onSave={sampleSaved} bind:saving />
+    <RamanSpectroscopySampleForm experimentId={ramanSpectroscopy.experiment} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 
 {#if uploadSample}
 <Overlay overlayClosed={() => uploadSample = null}>
     <FileForm caption="Add file to sample {uploadSample.id}"
-              target="raman/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
+              target="raman-spectroscopy/samples/{encodeURIComponent(uploadSample.experiment)}/files?sample_id={encodeURIComponent(uploadSample.id)}" {onUpload} />
 </Overlay>
 {/if}

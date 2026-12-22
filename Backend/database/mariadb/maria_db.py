@@ -4,7 +4,7 @@ from database.constants                import *
 from database.mariadb.file_mixin       import FileMixin
 from database.mariadb.infection_mixin  import InfectionExperimentMixin
 from database.mariadb.project_mixin    import ProjectMixin
-from database.mariadb.raman_mixin      import RamanMixin
+from database.mariadb.raman_spectroscopy_mixin import RamanSpectroscopyMixin
 from database.mariadb.sequencing_mixin import SequencingMixin
 from database.mariadb.session_mixin    import SessionMixin
 from database.mariadb.toplevel_mixin   import TopLevelMixin
@@ -17,7 +17,7 @@ LOG            = getLogger("MariaDB")
 DB_VERSION     = "db_version"
 TABLE_MISSING  = "42S02"
 
-class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, RamanMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
+class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, RamanSpectroscopyMixin, SequencingMixin, SessionMixin, TopLevelMixin, UserMixin):
     """
     This class is an IMPLEMENTATION of the following interfaces:
     * UserDB
@@ -158,7 +158,7 @@ class MariaDB(FileMixin, InfectionExperimentMixin, ProjectMixin, RamanMixin, Seq
         return 7
 
     def _update7(self) -> int:
-        self._create_raman_tables()
+        self._create_raman_spectroscopy_tables()
         return 8
 
     def _update_tables(self):

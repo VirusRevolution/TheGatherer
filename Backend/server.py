@@ -12,7 +12,7 @@ from filestore.s3_store import S3Store
 from frontend.handler          import Frontend
 from infection_experiments.api import InfectionExperimentAPI
 from project_manager.api       import ProjectManager
-from raman.api                 import RamanAPI
+from raman_spectroscopy.api    import RamanSpectroscopyAPI
 from sequencing.api            import SequencingAPI
 from session.api               import SessionAPI
 from session.manager           import SessionManager
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     app.include_router(InfectionExperimentAPI(session_manager, database, database, database, s3), prefix="/api/infection")
     app.include_router(ProjectManager(session_manager, database), prefix="/api/project")
     app.include_router(SessionAPI(session_manager),               prefix="/api/session")
-    app.include_router(RamanAPI(session_manager, database, database, database, s3), prefix="/api/raman")
+    app.include_router(RamanSpectroscopyAPI(session_manager, database, database, database, s3), prefix="/api/raman-spectroscopy")
     app.include_router(SequencingAPI(session_manager, database, database, database, s3), prefix="/api/sequencing")
     app.include_router(UserAPI(session_manager, database),        prefix="/api/user")
     app.include_router(Frontend(),                                prefix="")
