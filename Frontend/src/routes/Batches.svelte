@@ -5,7 +5,7 @@
 
     import Aliquots     from '../components/Aliquots.svelte';
     import Autocomplete from '../components/autocomplete/Input.svelte';
-    import BatchForm    from '../components/BatchForm.svelte';
+    import AutoForm     from '../components/AutoForm.svelte';
     import BatchDisplay from '../components/BatchDisplay.svelte';
     import Overlay      from '../components/Overlay.svelte';
     import UserDisplay  from '../components/UserDisplay.svelte';
@@ -57,6 +57,11 @@
         show_batch_form = false;
     }
 
+    async function saveBatch(json){
+		const resp = await post('batch', json);
+		if (resp.ok) onSave(await resp.json());
+    }
+
 	function selectBatch(batch){
 	    selected_batch = batch;
 	}
@@ -73,7 +78,7 @@
     {#if user.is_admin}
     {#if show_batch_form}
     <Overlay {overlayClosed}>
-        <BatchForm {onSave} />
+        <AutoForm model_name="Batch" button="Create new batch" onSave={saveBatch} />
     </Overlay>
     {:else}
     <button onclick={showBatchForm}>Add Batch</button>

@@ -4,6 +4,7 @@
 
     import AliquotForm    from './AliquotForm.svelte';
     import Autocomplete   from './autocomplete/Input.svelte';
+    import AutoForm       from './AutoForm.svelte';
     import Overlay        from './Overlay.svelte';
     import UserDisplay    from './UserDisplay.svelte';
     import UserSelector   from './autocomplete/UserSelector.svelte';
@@ -62,6 +63,7 @@
 {#if user.is_admin}
 {#if show_aliquot_form}
 <Overlay {overlayClosed}>
+	<AutoForm model_name="Aliquot" button="Create new aliquot" />
 	<AliquotForm {batch} {onSave} />
 </Overlay>
 {:else}
