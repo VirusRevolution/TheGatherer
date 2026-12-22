@@ -78,3 +78,6 @@ local_s3: local_storage network
 		--env AWS_ACCESS_KEY_ID=$$(yq -r .storage.s3.key_id Backend/config.yml) \
 		--env AWS_SECRET_ACCESS_KEY=$$(yq -r .storage.s3.secret Backend/config.yml) \
 		--detach docker.io/chrislusf/seaweedfs
+
+db_access:
+	@podman exec -ti ${PROJECT}-db mariadb -u $$(yq -r .db.user Backend/config.yml) -p$$(yq -r .db.password Backend/config.yml) $$(yq -r .db.database Backend/config.yml)

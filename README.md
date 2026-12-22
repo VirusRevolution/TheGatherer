@@ -51,6 +51,7 @@ All commands are run from the repository root.
 | `make image` | Builds the container image containing the Python runtime (used by the `local_*` targets). |
 | `make clean` | Stops and removes all project containers (`the_gatherer_db`, `the_gatherer_web`, `the_gatherer_s3`). |
 | `make restart` | Runs `clean`, then `db_init`, then `local_frontend`. |
+| `make db_access` | Connects to the running database with psql using the credentials from `Backend/config.yml`.|
 
 ## Running the Backend outside a container
 
