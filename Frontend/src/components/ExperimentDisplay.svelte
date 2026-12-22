@@ -1,5 +1,7 @@
 <script>
 	import BatchDisplay           from './BatchDisplay.svelte';
+	import ElectronMicroscopy     from './electronmicroscopy/ElectronMicroscopy.svelte';
+	import EmDisplay              from './electronmicroscopy/Display.svelte';
 	import Experiments            from './Experiments.svelte';
 	import ExperimentDisplay      from './ExperimentDisplay.svelte';
 	import InfectionExperiments   from './infection/Experiments.svelte';
@@ -17,6 +19,11 @@
         type : null,
         data : null
     });
+
+    function displayEM(em){
+        detail.type = 'em';
+        detail.data = em;
+    }
 
     function displayNPT(npt){
         detail.type = 'npt';
@@ -78,7 +85,12 @@
     <Sequences            {experiment} {displaySequencing} bind:selected />
     <InfectionExperiments {experiment} {displaySample}     bind:selected />
     <NanoparticleTracking {experiment} {displayNPT}        bind:selected />
+    <ElectronMicroscopy   {experiment} {displayEM}         bind:selected />
 </section>
+
+{#if detail.type == 'em'}
+<EmDisplay em={detail.data} />
+{/if}
 
 {#if detail.type == 'seq'}
 <SequencingDisplay sequencing={detail.data} />
