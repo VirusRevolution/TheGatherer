@@ -2,21 +2,21 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal, TypeAlias, NewType
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 """
 NewType is used only on types, that SHALL NOT BE RESOLVED TO ITS BASE TYPE by get_model_description(…) in api.py!
 """
 
-AliquotId    = str
-BatchId      = str
-CreationTime = datetime
-Email        = str # used as user id
-ExperimentId = str
-Hash         = str
-FileId       = Hash
-SampleId     = str
-UserId       = NewType("UserId", Email) # this usually is an email address
+AliquotId     = str
+BatchId       = NewType("BatchId", str)
+CreationTime  = datetime
+Email         = str # used as user id
+ExperimentId  = str
+Hash          = str
+FileId        = Hash
+SampleId      = str
+UserId        = NewType("UserId", Email) # this usually is an email address
 
 
 class ProjectGroup(StrEnum):
@@ -50,14 +50,14 @@ class Batch(BaseModel):
 
 class Aliquot(BaseModel):
     id: AliquotId
-    batch: BatchId
+    batch: BatchId = Field(frozen=True) # non-editable in forms
     responsible_person: UserId
     creation_time: CreationTime | None = None
-    experiments: list[ExperimentId] = []
+    experiments: list[ExperimentId] = Field(default=[], repr=False) # hidden in forms
 
 class Experiment(BaseModel):
     id: ExperimentId
-    batch: BatchId
+    batch: BatchId = Field(repr=False)
     title: str
     description: str
     responsible_person: UserId

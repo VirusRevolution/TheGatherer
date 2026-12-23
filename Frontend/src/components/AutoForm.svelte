@@ -1,9 +1,9 @@
 <script>
     import { get } from '../lib/api.svelte';
     import UserSelector from "./autocomplete/UserSelector.svelte";
-    let { button = "Save", model_name, onSave = defaultOnSave, prefill = {} } = $props();
+    let { button = "Save", model_name, onSave = defaultOnSave, template = {} } = $props();
     let fields = $state(null);
-    let data = $state(prefill);
+    let data = $state(template);
 
     function defaultOnSave(json){
         console.log('Form Input:', json);
@@ -41,31 +41,31 @@
     form{
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 0.2rem;
+        gap: 0.5rem;
     }
     label{
         display: block;
         text-align: left;
-        padding-left: 10px;
         text-transform: capitalize;
     }
 </style>
 
 {#if fields}
 <form {onsubmit}>
-    {#each fields as field}
-    {#if field.type === 'UserId'}
+    {#each fields.filter(f => f.form !== 'hidden') as field}
+    {#if field.form === "fixed"}
+    <span>{data[field.name]}</span>
+    {:else if field.type === 'UserId'}
     <UserSelector bind:user_id={data[field.name]}/>
     {:else}
     <input type={typeOf(field)} bind:value={data[field.name]} />
     {/if}
-    <label>{field.name.replace('_', ' ')}{field.optional?'':'*'}</label>
+    <label>{field.name.replace('_', ' ')}{field.optional||field.form=== "fixed"?'':'*'}</label>
     {/each}
     <button type="submit">{button}</button>
 </form>
 {/if}
 
-<!--
 <pre>
     <code>
         {JSON.stringify({fields,data}, null, 2)}

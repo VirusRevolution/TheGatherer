@@ -33,7 +33,10 @@ class ModelApi(APIRouter):
             item = {"name": name, "type": type_name}
             if optional:
                 item["optional"] = True
-
+            if hasattr(field,'frozen') and field.frozen:
+                item["form"] = "fixed"
+            if hasattr(field,'repr') and not field.repr:
+                item["form"] = "hidden"
             fields.append(item)
 
         return fields

@@ -2,7 +2,6 @@
 	import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
-    import AliquotForm    from './AliquotForm.svelte';
     import Autocomplete   from './autocomplete/Input.svelte';
     import AutoForm       from './AutoForm.svelte';
     import Overlay        from './Overlay.svelte';
@@ -12,6 +11,10 @@
     let { batch, selected = $bindable() } = $props();
     let aliquots = $state([]);
     let show_aliquot_form = $state(false);
+    let template = $derived({
+		batch:batch.id,
+		experiments:[]
+	});
 
 	let new_aliquot = $state({
 		id : "",
@@ -29,7 +32,7 @@
     }
 
     function hideAliquotForm(ev){
-	show_aliquot_form = false;
+		show_aliquot_form = false;
     }
 
     async function loadAliquots(){
@@ -40,12 +43,18 @@
 
     function overlayClosed(ev){
         selected = null;
+        show_aliquot_form = null;
     }
 
     function onSave(aliquot){
         console.log('added',{aliquot});
         aliquots.push(aliquot);
         show_aliquot_form = false;
+    }
+
+    async function saveAliquot(data){
+		const resp = await post(`batch/${batch.id}/aliquots`, data);
+		if (resp.ok) onSave(await resp.json());
     }
 
     function selectAliquot(aliquot){
@@ -63,8 +72,7 @@
 {#if user.is_admin}
 {#if show_aliquot_form}
 <Overlay {overlayClosed}>
-	<AutoForm model_name="Aliquot" button="Create new aliquot" />
-	<AliquotForm {batch} {onSave} />
+	<AutoForm button="Create new aliquot" model_name="Aliquot" onSave={saveAliquot} {template} />
 </Overlay>
 {:else}
 <button onclick={showAliquotForm}>Add Aliquot</button>
