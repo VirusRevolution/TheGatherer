@@ -1,7 +1,4 @@
 <script>
-	import BatchDisplay           from './BatchDisplay.svelte';
-	import Experiments            from './Experiments.svelte';
-	import ExperimentDisplay      from './ExperimentDisplay.svelte';
 	import InfectionExperiments   from './infection/Experiments.svelte';
 	import InfectionSampleDisplay from './infection/SampleDisplay.svelte';
 	import NanoparticleTracking   from './nanoparticles/Tracking.svelte';
@@ -41,7 +38,7 @@
 </script>
 
 <section class="experiment">
-    <h1>Experiment {experiment.id}</h1>
+    <h1>Technique {experiment.id}</h1>
 
     <table>
         <tbody>
@@ -50,12 +47,8 @@
                 <td>{experiment.id}</td>
             </tr>
             <tr>
-                <th>Batch</th>
+                <th>Experiment</th>
                 <td>{experiment.batch}</td>
-            </tr>
-            <tr>
-                <th>Aliquot</th>
-                <td>{experiment.aliquots}</td>
             </tr>
             <tr>
                 <th>Title</th>

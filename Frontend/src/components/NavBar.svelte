@@ -34,7 +34,7 @@
 
 <header>
     <nav>
-        <a href="/batches"  {onclick}>Batches</a>
+        <a href="/batches"  {onclick}>Experiments</a>
         <a href="/projects" {onclick}>Projects</a>
         <a href="/people"   {onclick}>People</a>
         <a href="/profile"  {onclick}>Profile</a>

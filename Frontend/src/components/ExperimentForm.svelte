@@ -3,15 +3,14 @@
 
     import UserSelector from './autocomplete/UserSelector.svelte';
 
-    let { aliquot, onSave = defaultOnSave } = $props();
+    let { batch_id, onSave = defaultOnSave } = $props();
 
     let data = $state({
         id: '',
-        batch: aliquot.batch,
+        batch: batch_id,
         title: '',
         description: '',
-        responsible_person: '',
-        aliquots : [ aliquot.id ]
+        responsible_person: ''
     });
     let disabled = false; // TODO
     let error = $state('');
@@ -27,7 +26,7 @@
 
     async function onsubmit(ev) {
         ev.preventDefault();
-        const resp = await post(`batch/${aliquot.batch}/experiments`,data);
+        const resp = await post(`batch/${encodeURIComponent(batch_id)}/experiments`,data);
         if (resp.ok) onSave(await resp.json());
         // TODO
     }
@@ -43,13 +42,10 @@
     }
 </style>
 
-<h2>Add Experiment</h2>
+<h2>Add Technique</h2>
 <form {onsubmit}>
-	<label>Batch</label>
-	<span>{aliquot.batch}</span>
-
-    <label>Aliquot</label>
-    <span>{aliquot.id}</span>
+    <label>Experiment</label>
+    <span>{batch_id}</span>
 
     <label>ID</label>
     <input type="text" bind:value={data.id} required/>
@@ -64,16 +60,8 @@
     <UserSelector {commit}/>
 
     <span/>
-    <button type="submit" {disabled}>{saving ? 'Saving…' : 'Save sequencing record'}</button>
+    <button type="submit" {disabled}>{saving ? 'Saving…' : 'Save technique'}</button>
 </form>
 {#if error}
 <p role="alert">{error}</p>
 {/if}
-
-<!--
-<pre>
-	<code>
-		{JSON.stringify(aliquot, null, 2)}
-	</code>
-</pre>
--->

@@ -42,6 +42,9 @@ class BatchApi(APIRouter):
         async def list_batches(session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_batches()
 
+        async def list_batch_experiments(batch_id: BatchId, session: Annotated[SessionData, Depends(session_manager)]):
+            return self._top_levels.list_experiments(batch_id)
+
         async def list_experiments(batch_id: BatchId, aliquot_id: AliquotId, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.list_experiments(batch_id, aliquot_id)
 
@@ -56,4 +59,5 @@ class BatchApi(APIRouter):
         self.add_api_route("/{batch_id}/aliquots", list_aliquots, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", add_new_aliquot, methods=[POST])
         self.add_api_route("/{batch_id}/aliquot/{aliquot_id}/experiments", list_experiments, methods=[GET])
+        self.add_api_route("/{batch_id}/experiments", list_batch_experiments, methods=[GET])
         self.add_api_route("/{batch_id}/experiments", add_new_experiment, methods=[POST])

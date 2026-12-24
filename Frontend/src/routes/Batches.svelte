@@ -3,7 +3,6 @@
     import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
-    import Aliquots     from '../components/Aliquots.svelte';
     import Autocomplete from '../components/autocomplete/Input.svelte';
     import BatchForm    from '../components/BatchForm.svelte';
     import BatchDisplay from '../components/BatchDisplay.svelte';
@@ -69,14 +68,14 @@
 </script>
 
 <section class="batches {selected_batch?'slim':''}">
-    <h1>Batches</h1>
+    <h1>Experiments</h1>
     {#if user.is_admin}
     {#if show_batch_form}
     <Overlay {overlayClosed}>
         <BatchForm {onSave} />
     </Overlay>
     {:else}
-    <button onclick={showBatchForm}>Add Batch</button>
+    <button onclick={showBatchForm}>Add Experiment</button>
     {/if}
     {/if}
     <table>
@@ -104,7 +103,9 @@
 </section>
 
 {#if selected_batch}
+{#key selected_batch.id}
 <BatchDisplay batch={selected_batch} />
+{/key}
 {/if}
 
 <!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->

@@ -5,7 +5,7 @@
     import ExperimentForm from './ExperimentForm.svelte';
     import UserDisplay from './UserDisplay.svelte';
 
-    let { aliquot, selected = $bindable() } = $props();
+    let { batch_id, selected = $bindable() } = $props();
     let experiments = $state([]);
     let form = $state(false);
 
@@ -14,7 +14,7 @@
     }
 
     async function load(){
-    	const resp = await get(`batch/${aliquot.batch}/aliquot/${aliquot.id}/experiments`);
+    	const resp = await get(`batch/${encodeURIComponent(batch_id)}/experiments`);
     	if (resp.ok) experiments = await resp.json();
     	// TODO: error handling
     }
@@ -35,16 +35,15 @@
     $effect(load);
 </script>
 
-<h2>Experiments</h2>
-<button onclick={addExperiment}>Add Experiment</button>
+<h2>Techniques</h2>
+<button onclick={addExperiment}>Add Technique</button>
 
 <table>
     <thead>
         <tr>
             <th>ID</th>
             <th>Title</th>
-            <th>Batch</th>
-            <th>Aliquot</th>
+            <th>Experiment</th>
             <th>Responsible Person</th>
             <th>Date</th>
         </tr>
@@ -55,7 +54,6 @@
             <td>{ex.id}</td>
         <td>{ex.title}</td>
         <td>{ex.batch}</td>
-        <td>{ex.aliquots}</td>
         <td><UserDisplay id={ex.responsible_person} /></td>
         <td>{ex.date.replace('T',' ')}</td>
         </tr>
@@ -65,6 +63,6 @@
 
 {#if form}
 <Overlay {overlayClosed}>
-    <ExperimentForm {aliquot} {onSave} />
+    <ExperimentForm {batch_id} {onSave} />
 </Overlay>
 {/if}

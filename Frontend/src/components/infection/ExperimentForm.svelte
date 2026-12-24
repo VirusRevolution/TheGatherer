@@ -77,11 +77,11 @@
 </style>
 
 {#if loading}
-Checking Infection Batch Details…
+Checking infection details…
 {:else if batch_details}
 <h1>Add new infection sample</h1>
 <form {onsubmit}>
-	<label>Experiment</label>
+	<label>Technique</label>
 	<span>{experiment.id}: {experiment.title}</span>
 
 	<label>Sample code</label>

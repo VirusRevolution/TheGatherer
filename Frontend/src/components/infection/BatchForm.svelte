@@ -58,9 +58,9 @@
 	}
 </style>
 
-<h2>Add infection batch details</h2>
+<h2>Add infection details</h2>
 <form onsubmit={saveBatch}>
-	<span>Batch</span>
+	<span>Experiment</span>
 	<span>{batch_id}</span>
 	<span></span>
 	{#each fields as [name, label, type, step, unit] (name)}
@@ -68,7 +68,7 @@
 		<input id={name} {name} type={type ?? 'text'} {step} />
 		<span>{unit}</span>
 	{/each}
-	<span></span><button disabled={saving}>Save batch details</button>
+	<span></span><button disabled={saving}>Save infection details</button>
 	{#if error}<p class="warn" role="alert">{error}</p>{/if}
 </form>
 

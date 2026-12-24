@@ -1,24 +1,15 @@
 <script>
-	import Aliquots              from './Aliquots.svelte';
-	import AliquotDisplay        from './AliquotDisplay.svelte';
+	import Experiments           from './Experiments.svelte';
+	import ExperimentDisplay     from './ExperimentDisplay.svelte';
 	import InfectionBatchDisplay from './infection/BatchDisplay.svelte';
-	import InfectionExperiments  from './infection/Experiments.svelte';
 	import UserDisplay           from './UserDisplay.svelte';
 
-	
 	let { batch } = $props();
-    let aliquot = $state(null);
-	let showInfections = $state(false);
-
-    function resetOnBatchChange(){
-		if (batch) aliquot = null;
-    }
-
-	$effect(resetOnBatchChange);
+    let experiment = $state(null);
 </script>
 
-<section class="batch {aliquot?'slim':''}">
-    <h1>Batch {batch.id}</h1>
+<section class="batch {experiment?'slim':''}">
+    <h1>Experiment {batch.id}</h1>
     <table>
         <tbody>
             <tr>
@@ -40,9 +31,11 @@
 
     <InfectionBatchDisplay {batch} />
 
-    <Aliquots {batch} bind:selected={aliquot} />
+    <Experiments batch_id={batch.id} bind:selected={experiment} />
 </section>
 
-{#if aliquot}
-<AliquotDisplay {aliquot} />
+{#if experiment}
+{#key experiment.id}
+<ExperimentDisplay {experiment} />
+{/key}
 {/if}

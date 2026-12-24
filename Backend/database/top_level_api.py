@@ -25,7 +25,7 @@ class TopLevelDB(APIRouter):
     def list_batches(self) -> list[Batch]:
         not_implemented()
 
-    def list_experiments(self, batch_id: BatchId, aliquot_id: AliquotId) -> list[Experiment]:
+    def list_experiments(self, batch_id: BatchId, aliquot_id: AliquotId | None = None) -> list[Experiment]:
         not_implemented()
 
     def search_virus(self, key: str) -> list[str]:

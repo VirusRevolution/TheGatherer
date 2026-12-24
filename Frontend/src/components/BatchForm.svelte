@@ -57,11 +57,11 @@
 </style>
 
 {#if !batch_id}
-<h1>Add batch</h1>
+<h1>Add experiment</h1>
 {/if}
 <form {onsubmit}>
 	<label>ID</label>
-	<input type="text" bind:value={data.id} placeholder="Batch ID"/>
+	<input type="text" bind:value={data.id} placeholder="Experiment ID"/>
 
 	<label>Virus</label>
 	<input type="text" bind:value={data.virus} placeholder="Virus" />
@@ -72,9 +72,9 @@
 	<span />
 	<button type="submit">
 		{#if batch_id}
-		Update batch data
+		Update experiment data
 		{:else}
-		Create new batch
+		Create new experiment
 		{/if}
 	</button>
 </form>

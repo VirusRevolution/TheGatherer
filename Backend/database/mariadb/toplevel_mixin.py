@@ -142,20 +142,26 @@ class TopLevelMixin(TopLevelDB):
                 list.append(self._row_to_batch(row))
             return list
 
-    def list_experiments(self, batch_id: BatchId, aliquot_id: AliquotId) -> list[Experiment]:
+    def list_experiments(self, batch_id: BatchId, aliquot_id: AliquotId | None = None) -> list[Experiment]:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
-            query = f"""SELECT * FROM {TABLE_EXPERIMENTS}
-                            LEFT JOIN {TABLE_EXPERIMENT_ALIQUOTS} ON {TABLE_EXPERIMENTS}.{ID} = {TABLE_EXPERIMENT_ALIQUOTS}.{EXPERIMENT_ID}
-                        WHERE {BATCH_ID} = %s AND {ALIQUOT} = %s"""
-            cursor.execute(query, (batch_id, aliquot_id))
-            list = []
+            query = f"""SELECT experiment.*, links.{ALIQUOT} FROM {TABLE_EXPERIMENTS} experiment
+                            LEFT JOIN {TABLE_EXPERIMENT_ALIQUOTS} links ON experiment.{ID} = links.{EXPERIMENT_ID}
+                        WHERE experiment.{BATCH_ID} = %s"""
+            params = (batch_id,)
+            if aliquot_id is not None:
+                query += f" AND links.{ALIQUOT} = %s"
+                params += (aliquot_id,)
+            cursor.execute(query, params)
+            experiments = {}
             for row in cursor.fetchall():
-                experiment = self._row_to_experiment(row)
-                experiment.aliquots.append(row[ALIQUOT])
-                list.append(experiment)
-
-            return list
+                experiment = experiments.get(row[ID])
+                if experiment is None:
+                    experiment = self._row_to_experiment(row)
+                    experiments[row[ID]] = experiment
+                if row[ALIQUOT] is not None:
+                    experiment.aliquots.append(row[ALIQUOT])
+            return list(experiments.values())
 
     def search_virus(self, key: str) -> list[str]:
         connection = self.connection()

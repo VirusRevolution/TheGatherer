@@ -40,7 +40,7 @@
 </style>
 
 <section>
-    <h1>Infection Experiment: Sample {sample.sample_code}</h1>
+    <h1>Infection Sample {sample.sample_code}</h1>
     <table>
         <tbody>
         	<tr>
