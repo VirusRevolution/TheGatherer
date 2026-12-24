@@ -11,7 +11,7 @@
         if (href) {
             if (href.includes('://')) {
                 window.location.href = href;
-            } else router.navigate(href);
+            } else if (anchor.href !== window.location.href) router.navigate(href);
         }
         return false;
     }
