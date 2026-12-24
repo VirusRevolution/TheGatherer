@@ -1,6 +1,6 @@
 <script>
     import Samples from './SampleList.svelte';
-    let { sequencing } = $props();
+    let { sequencing, canEdit } = $props();
 </script>
 
 <style>
@@ -64,6 +64,6 @@
         </tbody>
     </table>
 
-    <Samples {sequencing} />
+    <Samples {sequencing} {canEdit} />
 </section>
 

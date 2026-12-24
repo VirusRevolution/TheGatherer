@@ -29,12 +29,20 @@ export function get(endpoint){
 }
 
 export function post(endpoint, data){
+	return send('POST', endpoint, data);
+}
+
+export function put(endpoint, data){
+	return send('PUT', endpoint, data);
+}
+
+function send(method, endpoint, data){
 	// this will send data as JSON, unless it is FormData. In that case, it will be sent as multipart
 	const isFormData = data instanceof FormData;
 	console.log('posting ',data);
 	const options = {
 		credentials: 'include',
-		method:      'POST',
+		method:      method,
 		body:        isFormData ? data : JSON.stringify(data)
 	};
 	if (!isFormData) options.headers = { "Content-Type": "application/json" };

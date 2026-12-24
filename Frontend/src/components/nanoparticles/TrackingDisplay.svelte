@@ -1,7 +1,7 @@
 <script>
     import Samples from './SampleList.svelte';
     import { setup_fields } from './fields.svelte';
-    let { npt } = $props();
+    let { npt, canEdit } = $props();
 
     const tableFields = setup_fields.filter(field => field !== 'description' && field !== 'notes');
     const pairs = [];
@@ -43,6 +43,6 @@
         <p>{npt.notes}</p>
     {/if}
 
-    <Samples {npt} />
+    <Samples {npt} {canEdit} />
 </section>
 

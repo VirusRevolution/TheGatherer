@@ -5,7 +5,7 @@
     import ExperimentForm from './ExperimentForm.svelte';
     import UserDisplay from './UserDisplay.svelte';
 
-    let { batch_id, selected = $bindable() } = $props();
+    let { batch_id, selected = $bindable(), editing = $bindable(false) } = $props();
     let experiments = $state([]);
     let form = $state(false);
 
@@ -20,12 +20,14 @@
     }
 
     function onSave(experiment){
-        experiments.push(experiment);
-        form = false;
+        if (editing) Object.assign(selected, experiment);
+        else experiments.push(experiment);
+        overlayClosed();
     }
 
-    function overlayClosed(ev) {
+    function overlayClosed() {
         form = false;
+        editing = false;
     }
 
 	function selectExperiment(experiment){
@@ -61,8 +63,8 @@
     </tbody>
 </table>
 
-{#if form}
-<Overlay {overlayClosed}>
-    <ExperimentForm {batch_id} {onSave} />
+{#if form || (editing && selected)}
+<Overlay {overlayClosed} fixed={editing}>
+    <ExperimentForm {batch_id} technique={editing ? selected : null} {onSave} />
 </Overlay>
 {/if}

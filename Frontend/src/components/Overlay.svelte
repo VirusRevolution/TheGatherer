@@ -43,6 +43,11 @@
         position: fixed;
         z-index: 1;
     }
+    .shadow.fixed .overlay{
+        max-height: calc(100dvh - 7rem);
+        max-width: calc(100vw - 1rem);
+        overflow: auto;
+    }
     .overlay{
 	    position: absolute;
 	    top: 50%;

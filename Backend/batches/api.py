@@ -1,7 +1,7 @@
-from constants.misc         import GET, POST
+from constants.misc         import GET, POST, PUT
 from database.top_level_api import TopLevelDB
 from fastapi                import APIRouter, Depends, HTTPException, status
-from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment
+from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment, ExperimentId
 from model.errors           import MissingUserException
 from model.user             import SessionData
 from session.manager        import SessionManager
@@ -49,6 +49,18 @@ class BatchApi(APIRouter):
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mismatch between batch id in request path and data!")
             return self._top_levels.add_experiment(experiment)
 
+        async def update_experiment(batch_id: BatchId, experiment_id: ExperimentId, experiment: Experiment, session: Annotated[SessionData, Depends(session_manager)]):
+            if not session.user.is_admin:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "Only administrators can edit techniques.")
+            if experiment.id != experiment_id or experiment.batch != batch_id:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Technique ID and parent experiment cannot be changed.")
+            try:
+                return self._top_levels.update_experiment(experiment)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Technique not found in this experiment.") from error
+            except MissingUserException as error:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+
         async def get_batch(batch_id: str, session: Annotated[SessionData, Depends(session_manager)]):
             return self._top_levels.get_batch(batch_id)
 
@@ -78,3 +90,4 @@ class BatchApi(APIRouter):
         self.add_api_route("/{batch_id}/aliquot/{aliquot_id}/experiments", list_experiments, methods=[GET])
         self.add_api_route("/{batch_id}/experiments", list_batch_experiments, methods=[GET])
         self.add_api_route("/{batch_id}/experiments", add_new_experiment, methods=[POST])
+        self.add_api_route("/{batch_id}/experiments/{experiment_id}", update_experiment, methods=[PUT])

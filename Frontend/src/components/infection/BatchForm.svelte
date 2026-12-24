@@ -1,8 +1,8 @@
 <script>
 	import { formDraft } from '../../lib/formDraft.svelte.js';
-	import { post } from '../../lib/api.svelte';
+	import { post, put } from '../../lib/api.svelte';
 
-	let { batch_id, onSave } = $props();
+	let { batch_id, details = null, onSave } = $props();
 	let saving = $state(false);
 	let error = $state('');
 
@@ -24,21 +24,25 @@
 		['notes', 'Notes'],
 	];
 
-	const draft = formDraft(['infection-details', batch_id]);
+	const draft = formDraft([details ? 'edit-infection-details' : 'infection-details', batch_id]);
 
 	async function saveBatch(event) {
 		event.preventDefault();
 		if (saving) return;
 		const data = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== ''));
 		data.batch_id = batch_id;
+		if (data.batch_prep_date && data.batch_prep_date === details?.batch_prep_date?.slice(0,10)) {
+			data.batch_prep_date = details.batch_prep_date;
+		}
 		saving = true;
 		error = '';
 		try {
-			const response = await post(`infection/batch/${encodeURIComponent(batch_id)}`, data);
+			const endpoint = `infection/batch/${encodeURIComponent(batch_id)}`;
+			const response = details ? await put(endpoint, data) : await post(endpoint, data);
 			if (!response.ok) throw new Error(`Could not save infection batch (${response.status}).`);
-			const details = await response.json();
+			const saved = await response.json();
 			await draft.clear();
-			onSave(details);
+			onSave(saved);
 		} catch (cause) {
 			error = cause.message;
 		} finally {
@@ -63,14 +67,15 @@
 	}
 </style>
 
-<h2>Add infection details</h2>
+<h2>{details ? 'Edit infection details' : 'Add infection details'}</h2>
 <form use:draft.attach onsubmit={draft.submit(saveBatch)}>
 	<span>Experiment</span>
 	<span>{batch_id}</span>
 	<span></span>
 	{#each fields as [name, label, type, step, unit] (name)}
 		<label for={name}>{label}</label>
-		<input id={name} {name} type={type ?? 'text'} {step} />
+		<input id={name} {name} type={type ?? 'text'} {step}
+			value={type === 'date' ? details?.[name]?.slice(0,10) ?? '' : details?.[name] ?? ''} />
 		<span>{unit}</span>
 	{/each}
 	<span></span><button disabled={saving}>Save infection details</button>

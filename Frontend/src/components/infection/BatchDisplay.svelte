@@ -1,8 +1,17 @@
 <script>
+    import { user } from '../../lib/user.svelte';
+    import BatchForm from './BatchForm.svelte';
+    import Overlay from '../Overlay.svelte';
     import { get } from '../../lib/api.svelte';
 
     let { batch } = $props();
     let detail = $state(null);
+    let editing = $state(false);
+
+    function onSave(updated){
+        detail = updated;
+        editing = false;
+    }
 
     async function loadBatchDetails(){
         if (batch){
@@ -16,6 +25,9 @@
 
 {#if detail}
 <h2>Infection Details</h2>
+{#if user.is_admin || batch.responsible_person === user.id}
+<button onclick={() => editing = true}>Edit Infection Details</button>
+{/if}
 <table>
     <tbody>
         <tr>
@@ -78,6 +90,11 @@
 </table>
 {#if detail.notes}
 <p>{detail.notes}</p>
+{/if}
+{#if editing}
+<Overlay overlayClosed={() => editing = false} fixed>
+    <BatchForm batch_id={batch.id} details={detail} {onSave} />
+</Overlay>
 {/if}
 {/if}
 

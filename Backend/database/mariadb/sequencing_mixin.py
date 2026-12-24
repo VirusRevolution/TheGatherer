@@ -1,6 +1,7 @@
 import traceback
 
 from database.constants      import *
+from database.mariadb.update import save_row, update_row
 from database.sequencing_api import SequencingDB
 from logging          import getLogger
 from model.base import ExperimentId, File, SampleId
@@ -67,9 +68,28 @@ class SequencingMixin(SequencingDB):
             raise
         return sample
 
+    def update_sequencing_experiment(self, experiment: SequencingExperiment) -> None:
+        connection = self.connection()
+        keys = {EXPERIMENT_ID: experiment.experiment}
+        try:
+            with connection.cursor() as cursor:
+                update_row(cursor, TABLE_SEQUENCING_PREPARATIONS, keys, experiment.preparation.model_dump())
+                update_row(cursor, TABLE_SEQUENCING_STRATEGIES, keys, experiment.strategy.model_dump())
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+
+    def update_sequencing_sample(self, sample: Sample) -> Sample:
+        data = sample.model_dump(exclude={ID, EXPERIMENT_ID, "files"})
+        data[CONCENTRATION] = data.pop("concentration_ng_per_ul")
+        data[TOTAL_VOLUME] = data.pop("total_volume_ul")
+        save_row(self.connection(), TABLE_SEQUENCING_SAMPLES, {ID: sample.id, EXPERIMENT_ID: sample.experiment_id}, data)
+        return self.get_sequencing_samples(sample.experiment_id, sample.id)[0]
+
     def get_sequencing_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
         with self.connection().cursor(cursor=DictCursor) as cursor:
-            query = f"SELECT * FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
+            query = f"SELECT *, {CONCENTRATION} AS concentration_ng_per_ul, {TOTAL_VOLUME} AS total_volume_ul FROM {TABLE_SEQUENCING_SAMPLES} WHERE {EXPERIMENT_ID} = %s"
             args  = (experiment,)
             if sample_id is not None:
                 query += f" AND {ID} = %s"

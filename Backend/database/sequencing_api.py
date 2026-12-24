@@ -15,6 +15,12 @@ class SequencingDB:
     def create_sequencing_experiment(self, experiment: SequencingExperiment) -> SequencingExperiment:
         not_implemented()
 
+    def update_sequencing_experiment(self, experiment: SequencingExperiment) -> None:
+        not_implemented()
+
+    def update_sequencing_sample(self, sample: Sample) -> Sample:
+        not_implemented()
+
     def get_sequencing_samples(self, experiment: ExperimentId, sample_id: SampleId | None = None) -> list[Sample]:
         not_implemented()
 

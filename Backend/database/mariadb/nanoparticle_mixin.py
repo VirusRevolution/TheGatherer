@@ -1,5 +1,6 @@
 import json, traceback
 from database.constants        import *
+from database.mariadb.update import save_row, update_row
 from database.nanoparticle_api import NanoparticleDB
 from logging                   import getLogger
 from model.base                import BatchId, ExperimentId, File, UserId
@@ -132,6 +133,11 @@ class NanoparticleMixin(NanoparticleDB):
             connection.rollback()
             raise
 
+    def update_nanoparticle_sample(self, sample: Sample) -> Sample:
+        save_row(self.connection(), TABLE_NANOPARTICLE_SAMPLES, {ID: sample.id, EXPERIMENT_ID: sample.experiment_id},
+                 sample.model_dump(exclude={ID, EXPERIMENT_ID, "files"}))
+        return self.get_nanoparticle_sample(sample.id, sample.experiment_id)
+
     def add_nanoparticle_sample_file(self, sample: Sample, file: File) -> Sample:
         connection = self.connection()
         try:
@@ -230,8 +236,8 @@ class NanoparticleMixin(NanoparticleDB):
                 if cursor.fetchone() is None:
                     raise LookupError(experiment.experiment_id)
 
-                cursor.execute(f"DELETE FROM {TABLE_NANOPARTICLE_EXPERIMENT_SETUP} WHERE {EXPERIMENT_ID} = %s", (experiment.experiment_id,))
-                self._insert_experiment_setup(cursor, experiment)
+                update_row(cursor, TABLE_NANOPARTICLE_EXPERIMENT_SETUP, {EXPERIMENT_ID: experiment.experiment_id},
+                           experiment.model_dump(exclude={EXPERIMENT_ID}))
             connection.commit()
         except Exception:
             connection.rollback()

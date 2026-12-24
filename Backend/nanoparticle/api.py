@@ -32,6 +32,16 @@ class NanoparticleAPI(APIRouter):
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
+        def update_sample(experiment_id: ExperimentId, sample_id: int, sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            if sample.experiment_id != experiment_id or sample.id != sample_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Sample ID and technique cannot be changed")
+            try:
+                return nanoparticle_db.update_nanoparticle_sample(sample)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Nanoparticle sample not found") from error
+
         async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
             try:
                 parsed_sample_id = int(sample_id)
@@ -133,6 +143,7 @@ class NanoparticleAPI(APIRouter):
         self.add_api_route("/{experiment_id}", delete_experiment, methods=[DELETE], status_code=status.HTTP_204_NO_CONTENT)
         self.add_api_route("/{experiment_id}/samples", get_samples, methods=[GET])
         self.add_api_route("/{experiment_id}/samples", add_sample, methods=[POST], status_code=status.HTTP_201_CREATED)
+        self.add_api_route("/{experiment_id}/samples/{sample_id}", update_sample, methods=[PUT])
         self.add_api_route("/{experiment_id}/samples/{sample_id}/files", add_sample_file, methods=[POST])
 
     def _get_experiment_or_404(self, experiment_id: ExperimentId) -> Experiment:

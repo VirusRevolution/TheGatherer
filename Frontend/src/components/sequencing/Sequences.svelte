@@ -4,7 +4,7 @@
 	import Form    from './Form.svelte';
 	import Overlay from '../Overlay.svelte';
 
-	let { displaySequencing = defaultDisplay, experiment, selected = $bindable() } = $props();
+	let { displaySequencing = defaultDisplay, experiment, canEdit, selected = $bindable() } = $props();
 	let sequencing = $state(null);
 	let form       = $state(false);
 
@@ -27,7 +27,9 @@
 	}
 
 	function sequenceSaved(seq){
-		sequencing = seq;
+		if (sequencing) Object.assign(sequencing, seq);
+		else sequencing = seq;
+		form = false;
 	}
 
 	function update(){
@@ -38,15 +40,16 @@
 
 	$effect(update);
 </script>
-{#if sequencing}
+{#if form}
+<Overlay {overlayClosed} fixed={!!sequencing}>
+    <Form {experiment} existing={sequencing} onSave={sequenceSaved} />
+</Overlay>
+{:else if sequencing}
 <div {onclick} class={selected==sequencing?'selected':''}>
 	<span>Sequencing:</span>
 	<span>{sequencing.strategy.sequencer}</span>
 </div>
-{:else if form}
-<Overlay {overlayClosed}>
-	<Form {experiment} onSave={sequenceSaved} />
-</Overlay>
+{#if canEdit}<button onclick={() => form = true}>Edit Sequencing Data</button>{/if}
 {:else}
 <button onclick={ev => form = true}>Add Sequencing Data</button>
 {/if}

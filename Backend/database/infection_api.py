@@ -37,6 +37,12 @@ class InfectionExperimentDB:
     def delete_infection_experiment(self, experiment_id: str, responsible_person: UserId | None = None) -> None:
         not_implemented()
 
+    def update_infection_batch(self, batch: BatchDetails) -> BatchDetails:
+        not_implemented()
+
+    def update_infection_sample(self, sample: Sample) -> Sample:
+        not_implemented()
+
     def get_batch_details(self, batch_id: BatchId) -> BatchDetails | None:
         not_implemented()
 

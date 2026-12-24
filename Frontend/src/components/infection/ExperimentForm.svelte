@@ -3,15 +3,16 @@
 	import BatchForm from './BatchForm.svelte'
 	import Overlay   from '../Overlay.svelte';
 
-	import { get, post } from '../../lib/api.svelte';
+	import { get, post, put } from '../../lib/api.svelte';
 
-	let { experiment, onSave = defaultOnSave } = $props();
+	let { experiment, sample = null, onSave = defaultOnSave } = $props();
 
 	const fields = [ 'sample_code', 'virus_name', 'virus_strain', 'virus_species', 'virus_genus', 'virus_family', 'virus_order', 'host_name', 'propagation_type', 'propagation_substrate', 'propagation_incubation', 'propagation_expected_effect', 'providing_institution', 'providing_date', 'reference_doi', 'notes'];
 	let batch_details = $state(null);
 	let loading = $state(true);
+	let error = $state('');
 
-	let new_sample = $state({
+	let new_sample = $state(sample ? $state.snapshot(sample) : {
 		id : 0,
 		experiment_id: experiment.id,
 	    sample_code : null,
@@ -45,7 +46,7 @@
 	}
 
 	async function loadBatchData(){
-		if (experiment){
+		if (experiment && !sample){
 			loading = true;
 			const resp = await get(`infection/batch/${experiment.batch}`);
 			if (resp.ok) batch_details = await resp.json();
@@ -53,18 +54,22 @@
 		}
 	}
 
-	const draft = formDraft(['infection-sample', experiment.batch, experiment.id]);
+	const draft = formDraft(sample ? ['edit-infection-sample', experiment.id, sample.id] : ['infection-sample', experiment.batch, experiment.id]);
 
 	async function onsubmit(ev){
 		ev.stopPropagation();
 		ev.preventDefault();
-		const resp = await post(`infection/experiment/${experiment.id}`, new_sample);
-		if (resp.ok) {
-			const sample = await resp.json();
+		error = '';
+		const endpoint = `infection/experiment/${encodeURIComponent(experiment.id)}`;
+		try {
+			const resp = sample ? await put(`${endpoint}/sample/${sample.id}`, new_sample) : await post(endpoint, new_sample);
+			if (!resp.ok) throw new Error(`Could not save infection sample (${resp.status}).`);
+			const saved = await resp.json();
 			await draft.clear();
-			onSave(sample);
+			onSave(saved);
+		} catch (cause) {
+			error = cause.message;
 		}
-		// TODO: error handling
 	}
 
 	$effect(loadBatchData);
@@ -83,10 +88,10 @@
 	}
 </style>
 
-{#if loading}
+{#if loading && !sample}
 Checking infection details…
-{:else if batch_details}
-<h1>Add new infection sample</h1>
+{:else if batch_details || sample}
+<h1>{sample ? 'Edit infection sample' : 'Add new infection sample'}</h1>
 <form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>Technique</label>
 	<span>{experiment.id}: {experiment.title}</span>
@@ -126,12 +131,19 @@ Checking infection details…
 	<label>Expected Effect</label>
 	<input type="text" bind:value={new_sample.propagation.expected_effect} />
 
+	<label>Host name</label>
+	<input type="text" bind:value={new_sample.host_name} />
+
 	<h2>Provision</h2>
 	<label>Providing Institution</label>
 	<input type="text" bind:value={new_sample.providing_institution} />
 
 	<label>Provision Date</label>
-	<input type="date" bind:value={new_sample.providing_date} />
+	<input type="date" value={new_sample.providing_date?.slice(0,10) ?? ''}
+		oninput={ev => {
+			const date = ev.currentTarget.value;
+			new_sample.providing_date = date === sample?.providing_date?.slice(0,10) ? sample.providing_date : date || null;
+		}} />
 
 	<label>Reference DOI</label>
 	<input type="text" bind:value={new_sample.reference_doi} />
@@ -140,8 +152,9 @@ Checking infection details…
 	<textarea bind:value={new_sample.notes}></textarea>
 
 	<span></span>
-	<button type="submit">Save</button>
+	<button type="submit" disabled={draft.busy}>Save infection sample</button>
 </form>
+{#if error}<p role="alert">{error}</p>{/if}
 {:else}
 <BatchForm batch_id={experiment.batch} onSave={batchDetailsSaved} />
 {/if}

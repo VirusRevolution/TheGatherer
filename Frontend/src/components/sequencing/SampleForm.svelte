@@ -21,12 +21,12 @@
 
 <script>
     import { formDraft } from '../../lib/formDraft.svelte.js';
-    import { post } from '../../lib/api.svelte';
+    import { post, put } from '../../lib/api.svelte';
 
-    let { experimentId, onSave, saving = $bindable(false) } = $props();
+    let { experimentId, sample: existing = null, onSave, saving = $bindable(false) } = $props();
     let error = $state('');
 
-    const draft = formDraft(['sequencing-sample', experimentId]);
+    const draft = formDraft(existing ? ['edit-sequencing-sample', experimentId, existing.id] : ['sequencing-sample', experimentId]);
 
     async function saveSample(event) {
         event.preventDefault();
@@ -40,7 +40,8 @@
         saving = true;
         error = '';
         try {
-            const response = await post(`sequencing/${experimentId}/samples`, sample);
+            const endpoint = `sequencing/${encodeURIComponent(experimentId)}/samples`;
+            const response = existing ? await put(`${endpoint}/${encodeURIComponent(existing.id)}`, sample) : await post(endpoint, sample);
             if (!response.ok) {
                 const { detail } = await response.json();
                 error = typeof detail === 'string' ? detail : 'Check the sample fields.';
@@ -73,12 +74,12 @@
     }
 </style>
 
-<h2>Add sequencing sample</h2>
+<h2>{existing ? 'Edit sequencing sample' : 'Add sequencing sample'}</h2>
 <form use:draft.attach onsubmit={draft.submit(saveSample)}>
     {#each fields as [key, label, step, required] (key)}
         <label>
             {label}
-            <input name={key} type={step ? 'number' : 'text'} {step} {required} min={key === 'age' ? 0 : undefined} />
+            <input name={key} type={step ? 'number' : 'text'} {step} value={existing?.[key] ?? ''} readonly={!!existing && key === 'id'} required={required && !existing} min={key === 'age' ? 0 : undefined} />
         </label>
     {/each}
     <span></span>

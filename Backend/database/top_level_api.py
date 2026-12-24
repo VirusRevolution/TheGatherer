@@ -16,6 +16,9 @@ class TopLevelDB(APIRouter):
     def add_experiment(self, experiment: Experiment) -> Experiment:
         not_implemented()
 
+    def update_experiment(self, experiment: Experiment) -> Experiment:
+        not_implemented()
+
     def get_batch(self, batch_id: BatchId) -> Batch | None:
         not_implemented()
 

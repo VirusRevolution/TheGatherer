@@ -4,7 +4,7 @@
 	import Form    from './Form.svelte';
     import Overlay from '../Overlay.svelte';
 
-    let { displayNPT = defaultDisplay, experiment, selected = $bindable() } = $props();
+    let { displayNPT = defaultDisplay, experiment, canEdit, selected = $bindable() } = $props();
     let nano_part = $state(null);
     let form      = $state(false);
 
@@ -27,7 +27,9 @@
     }
 
     function sequenceSaved(seq){
-        nano_part = seq;
+        if (nano_part) Object.assign(nano_part, seq);
+        else nano_part = seq;
+        form = false;
     }
 
     function update(){
@@ -38,15 +40,16 @@
 
     $effect(update);
 </script>
-{#if nano_part}
+{#if form}
+<Overlay {overlayClosed} fixed={!!nano_part}>
+    <Form {experiment} existing={nano_part} onSave={sequenceSaved} />
+</Overlay>
+{:else if nano_part}
 <div {onclick} class={selected==nano_part?'selected':''}>
 	<span>Nanoparticle Tracking:</span>
 	<span>{nano_part.laser}</span>
 </div>
-{:else if form}
-<Overlay {overlayClosed}>
-	<Form {experiment} onSave={sequenceSaved} />
-</Overlay>
+{#if canEdit}<button onclick={() => form = true}>Edit Nanoparticle Tracking Data</button>{/if}
 {:else}
 <button onclick={ev => form = true}>Add Nanoparticle Tracking Data</button>
 {/if}

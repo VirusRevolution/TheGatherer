@@ -1,4 +1,5 @@
 <script>
+	import { user } from '../lib/user.svelte';
 	import InfectionExperiments   from './infection/Experiments.svelte';
 	import InfectionSampleDisplay from './infection/SampleDisplay.svelte';
 	import NanoparticleTracking   from './nanoparticles/Tracking.svelte';
@@ -7,7 +8,8 @@
 	import SequencingDisplay      from './sequencing/Display.svelte';
 	import UserDisplay            from './UserDisplay.svelte';
 
-	let { experiment } = $props();
+	let { experiment, onEdit } = $props();
+	let canEdit = $derived(user.is_admin || experiment.responsible_person === user.id);
 	let selected       = $state(null);
 
     let detail = $state({
@@ -39,6 +41,7 @@
 
 <section class="experiment">
     <h1>Technique {experiment.id}</h1>
+    {#if user.is_admin}<button onclick={onEdit}>Edit Technique</button>{/if}
 
     <table>
         <tbody>
@@ -68,13 +71,13 @@
     </table>
     <p>{experiment.description}</p>
 
-    <Sequences            {experiment} {displaySequencing} bind:selected />
-    <InfectionExperiments {experiment} {displaySample}     bind:selected />
-    <NanoparticleTracking {experiment} {displayNPT}        bind:selected />
+    <Sequences            {experiment} {canEdit} {displaySequencing} bind:selected />
+    <InfectionExperiments {experiment} {canEdit} {displaySample}     bind:selected />
+    <NanoparticleTracking {experiment} {canEdit} {displayNPT}        bind:selected />
 </section>
 
 {#if detail.type == 'seq'}
-<SequencingDisplay sequencing={detail.data} />
+<SequencingDisplay sequencing={detail.data} {canEdit} />
 {/if}
 
 {#if detail.type == 'sample'}
@@ -82,5 +85,5 @@
 {/if}
 
 {#if detail.type == 'npt'}
-<NptDisplay npt={detail.data} />
+<NptDisplay npt={detail.data} {canEdit} />
 {/if}

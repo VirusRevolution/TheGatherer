@@ -10,6 +10,7 @@
 	let { batch, onUpdate } = $props();
     let experiment = $state(null);
     let editing = $state(false);
+    let editingTechnique = $state(false);
 
     function closeEdit(){
         editing = false;
@@ -47,7 +48,7 @@
 
     <InfectionBatchDisplay {batch} />
 
-    <Experiments batch_id={batch.id} bind:selected={experiment} />
+    <Experiments batch_id={batch.id} bind:selected={experiment} bind:editing={editingTechnique} />
 </section>
 
 {#if editing}
@@ -58,6 +59,6 @@
 
 {#if experiment}
 {#key experiment.id}
-<ExperimentDisplay {experiment} />
+<ExperimentDisplay {experiment} onEdit={() => editingTechnique = true} />
 {/key}
 {/if}

@@ -1,4 +1,4 @@
-from constants.misc         import GET, POST
+from constants.misc         import GET, POST, PUT
 from database.file_api      import FileDB
 from database.infection_api import InfectionExperimentDB
 from database.top_level_api import TopLevelDB
@@ -50,6 +50,28 @@ class InfectionExperimentAPI(APIRouter):
             self._require_owner_or_admin(batch.responsible_person, session)
             return self.infection_experiments.create_infection_batch(details)
 
+        def update_batch_details(batch_id: BatchId, details: BatchDetails, session: Annotated[SessionData, Depends(session_manager)]) -> BatchDetails:
+            batch = self.top_levels.get_batch(batch_id)
+            if batch is None:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Experiment not found")
+            self._require_owner_or_admin(batch.responsible_person, session)
+            if details.batch_id != batch_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Parent experiment cannot be changed")
+            try:
+                return self.infection_experiments.update_infection_batch(details)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Infection details not found") from error
+
+        def update_sample(experiment_id: ExperimentId, sample_id: int, sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            experiment = self._get_experiment_or_404(experiment_id)
+            self._require_owner_or_admin(experiment.responsible_person, session)
+            if sample.experiment_id != experiment_id or sample.id != sample_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Sample ID and technique cannot be changed")
+            try:
+                return self.infection_experiments.update_infection_sample(sample)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Infection sample not found") from error
+
         async def add_sample_file(file: Annotated[UploadFile, File()], description: Annotated[str, Form()], experiment_id: ExperimentId, sample_id: str, session: Annotated[SessionData, Depends(session_manager)], upload_date: Annotated[datetime | None, Form()] = None) -> Sample:
             # The sample id arrives as a path parameter (string), so validate that it is numeric.
             try:
@@ -80,8 +102,10 @@ class InfectionExperimentAPI(APIRouter):
 
         self.add_api_route("/batch/{batch_id}", get_batch_details, methods=[GET])
         self.add_api_route("/batch/{batch_id}", save_batch_details, methods=[POST], status_code=status.HTTP_201_CREATED)
+        self.add_api_route("/batch/{batch_id}", update_batch_details, methods=[PUT])
         self.add_api_route("/experiment/{experiment_id}", get_samples, methods=[GET])
         self.add_api_route("/experiment/{experiment_id}", add_sample, methods=[POST], status_code=status.HTTP_201_CREATED)
+        self.add_api_route("/experiment/{experiment_id}/sample/{sample_id}", update_sample, methods=[PUT])
         self.add_api_route("/experiment/{experiment_id}/sample/{sample_id}", add_sample_file, methods=["POST"], )
 
     def _get_experiment_or_404(self, experiment_id: ExperimentId) -> Experiment:

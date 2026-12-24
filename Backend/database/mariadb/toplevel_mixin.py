@@ -1,4 +1,5 @@
 from database.constants     import *
+from database.mariadb.update import save_row
 from database.top_level_api import TopLevelDB
 from logging                import getLogger
 from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment, ExperimentId
@@ -121,19 +122,29 @@ class TopLevelMixin(TopLevelDB):
 
             return experiment
 
+    def update_experiment(self, experiment: Experiment) -> Experiment:
+        if self.get_user(experiment.responsible_person) is None:
+            raise MissingUserException(experiment.responsible_person)
+        save_row(self.connection(), TABLE_EXPERIMENTS,
+                 {ID: experiment.id, BATCH_ID: experiment.batch},
+                 {TITLE: experiment.title, DESCRIPTION: experiment.description, RESPONSIBLE: experiment.responsible_person})
+        return next(item for item in self.list_experiments(experiment.batch) if item.id == experiment.id)
+
     def get_batch(self, batch_id: BatchId) -> Batch | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_BATCHES} WHERE {ID} = %s"
             cursor.execute(query, (batch_id,))
-            return self._row_to_batch(cursor.fetchone())
+            row = cursor.fetchone()
+            return self._row_to_batch(row) if row is not None else None
 
     def get_experiment(self, experiment_id: ExperimentId) -> Experiment | None:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:
             query = f"SELECT * FROM {TABLE_EXPERIMENTS} WHERE {ID} = %s"
             cursor.execute(query, (experiment_id,))
-            return self._row_to_experiment(cursor.fetchone())
+            row = cursor.fetchone()
+            return self._row_to_experiment(row) if row is not None else None
 
     def list_aliquots(self, batch_id: BatchId) -> list[Aliquot]:
         connection = self.connection()

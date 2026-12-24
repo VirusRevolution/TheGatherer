@@ -1,4 +1,5 @@
 from database.constants     import *
+from database.mariadb.update import save_row
 from database.infection_api import InfectionExperimentDB
 from logging                import getLogger
 from model.base             import BatchId, ExperimentId, File, UserId
@@ -117,12 +118,15 @@ class InfectionExperimentMixin(InfectionExperimentDB):
             sql = f"INSERT INTO {table} ({columns}) VALUES ({values})"
             cursor.executemany(sql, rows)
 
-    def add_infection_sample(self, experiment_id: str, sample: Sample, owner: UserId | None) -> Sample:
-        data = sample.model_dump()
-        data.pop('files')
-        data.pop(ID)
+    @staticmethod
+    def _infection_sample_values(sample: Sample) -> dict:
+        data = sample.model_dump(exclude={ID, "files"})
         data.update({f"propagation_{key}": value for key, value in data.pop('propagation').items()})
-        data.update({f"virus_{key}": value for key, value in data.pop(VIRUS, {}).items()})
+        data.update({f"virus_{key}": value for key, value in data.pop(VIRUS).items()})
+        return data
+
+    def add_infection_sample(self, experiment_id: str, sample: Sample, owner: UserId | None) -> Sample:
+        data = self._infection_sample_values(sample)
         columns = ", ".join(data)
         values = ", ".join(f"%({column})s" for column in data)
         connection = self.connection()
@@ -227,6 +231,16 @@ class InfectionExperimentMixin(InfectionExperimentDB):
         except Exception:
             connection.rollback()
             raise
+
+    def update_infection_batch(self, batch: BatchDetails) -> BatchDetails:
+        save_row(self.connection(), TABLE_INFECTION_BATCHES, {BATCH_ID: batch.batch_id}, batch.model_dump(exclude={BATCH_ID}))
+        return self.get_batch_details(batch.batch_id)
+
+    def update_infection_sample(self, sample: Sample) -> Sample:
+        data = self._infection_sample_values(sample)
+        del data[EXPERIMENT_ID]
+        save_row(self.connection(), TABLE_INFECTION_SAMPLES, {ID: sample.id, EXPERIMENT_ID: sample.experiment_id}, data)
+        return self.get_infection_sample(sample.id, sample.experiment_id)
 
     def get_batch_details(self, batch_id: BatchId) -> BatchDetails | None:
         connection = self.connection()

@@ -16,6 +16,9 @@ class NanoparticleDB:
     def add_nanoparticle_sample(self, experiment_id: ExperimentId, sample: Sample) -> Sample:
         not_implemented()
 
+    def update_nanoparticle_sample(self, sample: Sample) -> Sample:
+        not_implemented()
+
     def add_nanoparticle_sample_file(self, sample: Sample, file: File) -> Sample:
         not_implemented()
 

@@ -7,9 +7,10 @@
     import { get }          from '../../lib/api.svelte';
 
 
-    let { sequencing } = $props();
+    let { sequencing, canEdit } = $props();
 
     let showForm = $state(false);
+    let editSample = $state(null);
     let uploadSample = $state(null);
 
     let samples = $state([]);
@@ -21,12 +22,17 @@
     }
 
 	function overlayClosed() {
-        if (!saving) showForm = false;
+        if (!saving) {
+            showForm = false;
+            editSample = null;
+        }
     }
 
     function sampleSaved(sample) {
-        samples = [...samples, sample];
+        if (editSample) samples = samples.map(entry => entry.id === sample.id ? sample : entry);
+        else samples = [...samples, sample];
         showForm = false;
+        editSample = null;
     }
 
     function onUpload(changedSample, complete) {
@@ -57,7 +63,9 @@
                 {#each fields as [key] (key)}
                 <td>{sample[key] ?? '—'}</td>
                 {/each}
-                <td><button onclick={() => uploadSample = sample}>Add file(s)</button></td>
+                <td><button onclick={() => uploadSample = sample}>Add file(s)</button>
+                    {#if canEdit}<button onclick={() => editSample = sample}>Edit Sample</button>{/if}
+                </td>
             </tr>
             {#if sample.files.length}
             <tr>
@@ -69,9 +77,9 @@
     </table>
 </div>
 
-{#if showForm}
-<Overlay {overlayClosed}>
-    <Form experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
+{#if showForm || editSample}
+<Overlay {overlayClosed} fixed={!!editSample}>
+    <Form experimentId={sequencing.experiment} sample={editSample} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 

@@ -3,28 +3,30 @@
 	import { setup_fields } from './fields.svelte';
 	import { post }   from '../../lib/api.svelte';
 
-	let { experiment, onSave } = $props();
+	let { experiment, existing = null, onSave } = $props();
 
-	let data = $state({ experiment_id: experiment.id });
-	let disabled = false; // TODO
+	let data = $state(existing ? $state.snapshot(existing) : { experiment_id: experiment.id });
 	let error = $state('');
-	let saving = $state(false);
 
 	function commit(user) {
 		data.general.responsible_person = user.id;
 	}
 
-	const draft = formDraft(['nanoparticle', experiment.batch, experiment.id]);
+	const draft = formDraft(existing ? ['edit-nanoparticle', experiment.id] : ['nanoparticle', experiment.batch, experiment.id]);
 
 	async function onsubmit(ev) {
 		ev.preventDefault();
-		const resp = await post('nanoparticle',data);
-		if (resp.ok) {
-			const setup = await resp.json();
+		error = '';
+		try {
+			const endpoint = existing ? `nanoparticle/${encodeURIComponent(experiment.id)}` : 'nanoparticle';
+			const resp = await post(endpoint, data);
+			if (!resp.ok) throw new Error(`Could not save tracking data (${resp.status}).`);
+			const setup = existing ? data : await resp.json();
 			await draft.clear();
 			onSave(setup);
+		} catch (cause) {
+			error = cause.message;
 		}
-		// TODO: handle errors
 	}
 </script>
 
@@ -45,7 +47,7 @@
 	}
 </style>
 
-<h2>Add Nanoparticle Tracking Experiment</h2>
+<h2>{existing ? 'Edit nanoparticle tracking data' : 'Add Nanoparticle Tracking Experiment'}</h2>
 <p>{experiment.id}: {experiment.title}</p>
 <p>{experiment.description}</p>
 
@@ -57,7 +59,7 @@
 	{/each}
 
 	<span></span>
-	<button type="submit" {disabled}>{saving ? 'Saving…' : 'Save tracking record'}</button>
+	<button type="submit" disabled={draft.busy}>Save tracking record</button>
 </form>
 {#if error}
 <p role="alert">{error}</p>

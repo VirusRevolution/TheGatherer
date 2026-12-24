@@ -77,18 +77,24 @@ class SequencingAPI(APIRouter):
 
         def update_experiment(experiment_id: ExperimentId, sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> None:
             if sequencing.experiment != experiment_id:
-                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The path experiment_id must match general.id")
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The path experiment_id must match the sequencing record")
 
-            existing = self._get_experiment_or_404(experiment_id)
-            self._require_owner_or_admin(existing.general.responsible_person, session)
-            self._require_owner_or_admin(sequencing.general.responsible_person, session)
-
+            self.check_experiment_access(session.user, experiment_id)
             try:
-                self._sequencing_db.update_sequencing_experiment(sequencing, None if session.user.is_admin else session.user.email)
+                self._sequencing_db.update_sequencing_experiment(sequencing)
             except LookupError as error:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f"Sequencing experiment {experiment_id!r} does not exist") from error
             except IntegrityError as error:
                 self._raise_integrity_error(error)
+
+        def update_sample(experiment_id: ExperimentId, sample_id: SampleId, sample: Sample, session: Annotated[SessionData, Depends(session_manager)]) -> Sample:
+            self.check_experiment_access(session.user, experiment_id)
+            if sample.experiment_id != experiment_id or sample.id != sample_id:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Sample ID and technique cannot be changed")
+            try:
+                return self._sequencing_db.update_sequencing_sample(sample)
+            except LookupError as error:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Sequencing sample not found") from error
 
         def delete_experiment(experiment_id: str,session: Annotated[SessionData, Depends(session_manager)]) -> None:
             experiment = self._get_experiment_or_404(experiment_id)
@@ -103,6 +109,7 @@ class SequencingAPI(APIRouter):
         self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}/samples", add_sample, methods=[POST], status_code=201)
         self.add_api_route("/{experiment_id}/samples", get_samples, methods=[GET])
+        self.add_api_route("/{experiment_id}/samples/{sample_id}", update_sample, methods=[PUT])
         self.add_api_route("/{experiment_id}/samples/{sample_id}/files", add_sample_file, methods=[POST])
         self.add_api_route("/{experiment_id}", get_experiment,methods=[GET],response_model=SequencingExperiment)
         self.add_api_route("/{experiment_id}", update_experiment, methods=[PUT], status_code=status.HTTP_204_NO_CONTENT)
