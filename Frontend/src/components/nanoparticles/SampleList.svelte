@@ -47,6 +47,14 @@
 </script>
 
 <style>
+    table {
+        border-collapse: collapse;
+    }
+    th, td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
+        text-align: left;
+    }
     th{
         text-transform: capitalize;
     }

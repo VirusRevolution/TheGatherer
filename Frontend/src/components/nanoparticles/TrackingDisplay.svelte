@@ -12,16 +12,24 @@
 </script>
 
 <style>
-    tbody th{
-        text-align: right;
+    .sequencing {
+        display: block;
+    }
+    table {
+        border-collapse: collapse;
+        margin: 0 auto 1rem;
+    }
+    th, td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
+    }
+    tbody th, td {
+        text-align: left;
     }
 </style>
 
 <section class="sequencing">
     <h1>Nanoparticle Tracking</h1>
-    {#if npt.description}
-        <p>{npt.description}</p>
-    {/if}
     <table>
         <thead>
             <tr>
@@ -29,6 +37,12 @@
             </tr>
         </thead>
         <tbody>
+        {#if npt.description}
+            <tr>
+                <th scope="row">Description</th>
+                <td colspan="3">{npt.description}</td>
+            </tr>
+        {/if}
         {#each pairs as pair, i (i)}
             <tr>
                 {#each pair as field (field)}
@@ -37,11 +51,14 @@
                 {/each}
             </tr>
         {/each}
+        {#if npt.notes}
+            <tr>
+                <th scope="row">Notes</th>
+                <td colspan="3">{npt.notes}</td>
+            </tr>
+        {/if}
         </tbody>
     </table>
-    {#if npt.notes}
-        <p>{npt.notes}</p>
-    {/if}
 
     <Samples {npt} {canEdit} />
 </section>
