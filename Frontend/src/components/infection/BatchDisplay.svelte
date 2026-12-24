@@ -24,10 +24,12 @@
 </script>
 
 {#if detail}
-<h2>Infection Details</h2>
-{#if user.is_admin || batch.responsible_person === user.id}
-<button onclick={() => editing = true}>Edit Infection Details</button>
-{/if}
+<div class="detail-heading">
+    <h2>Infection Details</h2>
+    {#if user.is_admin || batch.responsible_person === user.id}
+    <button onclick={() => editing = true}>Edit Infection Details</button>
+    {/if}
+</div>
 <table>
     <tbody>
         <tr>
@@ -86,11 +88,14 @@
             <th>Identity Method(s)</th>
             <td>{detail.identity_methods}</td>
         </tr>
+        {#if detail.notes}
+        <tr>
+            <th scope="row">Notes</th>
+            <td>{detail.notes}</td>
+        </tr>
+        {/if}
     </tbody>
 </table>
-{#if detail.notes}
-<p>{detail.notes}</p>
-{/if}
 {#if editing}
 <Overlay overlayClosed={() => editing = false} fixed>
     <BatchForm batch_id={batch.id} details={detail} {onSave} />
@@ -98,3 +103,8 @@
 {/if}
 {/if}
 
+<style>
+    .detail-heading {
+        text-align: center;
+    }
+</style>

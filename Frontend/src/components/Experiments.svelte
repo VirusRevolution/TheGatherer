@@ -69,6 +69,9 @@
 
 <aside aria-label="Experiment browser">
     <button bind:this={listButton} onclick={() => onSelect(null)}>List of experiments</button>
+    {#if onAddExperiment}
+    <button class="add-experiment" onclick={onAddExperiment}>Add New Experiment</button>
+    {/if}
     <ul>
         {#each batches as entry (entry.id)}
         <li>
@@ -95,9 +98,6 @@
         </li>
         {/each}
     </ul>
-    {#if onAddExperiment}
-    <button class="add-experiment" onclick={onAddExperiment}>Add New Experiment</button>
-    {/if}
 </aside>
 
 {#if form}
@@ -114,6 +114,7 @@
         min-height: 100dvh;
     }
     .add-experiment {
+        display: block;
         margin-top: .5rem;
     }
     ul {

@@ -45,7 +45,7 @@
     </div>
 
     {#if showDetails}
-        <table>
+        <table class="details-table">
             <tbody>
                 <tr>
                     <th>ID</th>
@@ -69,9 +69,12 @@
                     <th>Date</th>
                     <td>{experiment.date.replace('T', ' ')}</td>
                 </tr>
+                <tr>
+                    <th>Description</th>
+                    <td>{experiment.description}</td>
+                </tr>
             </tbody>
         </table>
-        <p>{experiment.description}</p>
     {/if}
 
     <table class="data-table" aria-label="Technique data">
@@ -106,6 +109,14 @@
         justify-content: center;
         gap: .5rem;
         margin-bottom: 1.5rem;
+    }
+    .details-table {
+        border-collapse: collapse;
+        margin: 1rem auto;
+    }
+    .details-table th, .details-table td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
     }
     .data-table {
         width: 100%;
