@@ -10,7 +10,7 @@
 
 -->
 <script>
-	import { onMount } from 'svelte';
+	import { formDraft } from '../lib/formDraft.svelte.js';
 	import { get, post } from '../lib/api.svelte';
 
 	let { batch_id = null, onSave = defaultOnSave } = $props();
@@ -18,6 +18,12 @@
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
 	let data = $state({});
+
+	const draft = formDraft(['experiment', batch_id], {
+		load,
+		capture: () => data.responsible_person,
+		restore: person => { data.responsible_person = person; }
+	});
 
 	function commit(user){
 		data.responsible_person = user.id;
@@ -40,10 +46,13 @@
 	async function onsubmit(ev){
 	    ev.preventDefault();
 		const resp = await post(batch_id ? `batch/${batch_id}` : 'batch', data);
-		if (resp.ok) onSave(await resp.json());
+		if (resp.ok) {
+			const saved = await resp.json();
+			await draft.clear();
+			onSave(saved);
+		}
 	}
 
-	onMount(load);
 </script>
 
 <style>
@@ -59,7 +68,7 @@
 {#if !batch_id}
 <h1>Add experiment</h1>
 {/if}
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>ID</label>
 	<input type="text" bind:value={data.id} placeholder="Experiment ID"/>
 

@@ -71,7 +71,7 @@
 
 {#if showForm}
 <Overlay {overlayClosed}>
-    <Form experimentId={sequencing.experiment_id} onSave={sampleSaved} bind:saving />
+    <Form experimentId={sequencing.experiment} onSave={sampleSaved} bind:saving />
 </Overlay>
 {/if}
 

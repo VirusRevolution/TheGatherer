@@ -1,4 +1,5 @@
 <script>
+	import { formDraft } from '../../lib/formDraft.svelte.js';
 	import { post } from '../../lib/api.svelte';
 
 	let { experiment, onSave } = $props();
@@ -20,10 +21,16 @@
 		data.general.responsible_person = user.id;
 	}
 
+	const draft = formDraft(['sequencing', experiment.batch, experiment.id]);
+
 	async function onsubmit(ev) {
 		ev.preventDefault();
 		const resp = await post('sequencing',data);
-		if (resp.ok) onSave(await resp.json());
+		if (resp.ok) {
+			const sequencing = await resp.json();
+			await draft.clear();
+			onSave(sequencing);
+		}
 		// TODO: handle errors
 	}
 </script>
@@ -45,7 +52,7 @@
 <p>{experiment.id}: {experiment.title}</p>
 <p>{experiment.description}</p>
 
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<h3>Sample Preparation</h3>
 	<label>Extraction Method</label>
 	<input type="text" bind:value={data.preparation.extraction_method} />

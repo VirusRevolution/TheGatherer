@@ -10,7 +10,7 @@
 
 -->
 <script>
-	import { onMount } from 'svelte';
+	import { formDraft } from '../lib/formDraft.svelte.js';
 	import { get, post } from '../lib/api.svelte';
 
 	let { batch = null, aliquot_id = null, onSave = defaultOnSave } = $props();
@@ -18,6 +18,12 @@
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
 	let data = $state({ batch : batch.id });
+
+	const draft = formDraft(['aliquot', batch.id, aliquot_id], {
+		load,
+		capture: () => data.responsible_person,
+		restore: person => { data.responsible_person = person; }
+	});
 
 	function commit(user){
 		data.responsible_person = user.id;
@@ -41,10 +47,13 @@
 	    ev.preventDefault();
 		const url = `batch/${batch.id}/aliquots` + (aliquot_id ? '/'+aliquot_id : '');
 		const resp = await post(url, data);
-		if (resp.ok) onSave(await resp.json());
+		if (resp.ok) {
+			const saved = await resp.json();
+			await draft.clear();
+			onSave(saved);
+		}
 	}
 
-	onMount(load);
 </script>
 
 <style>
@@ -60,7 +69,7 @@
 {#if !aliquot_id}
 <h1>Add aliquot</h1>
 {/if}
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>Batch</label>
 	<span>{data.batch}</span>
 

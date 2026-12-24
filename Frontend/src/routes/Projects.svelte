@@ -1,13 +1,18 @@
 <script>
+    import { formDraft } from '../lib/formDraft.svelte.js';
+    import DraftActions from '../components/DraftActions.svelte';
     import { onMount }   from 'svelte';
     import { drop, get, post } from '../lib/api.svelte';
 
     let projects = $state([]);
     let request = $state({project:'', permission:''});
 
+    const draft = formDraft(['project-permission']);
+
     async function addPermission(ev){
         const resp = await post('project/permission',request);
         if (resp.ok){
+            await draft.clear();
             loadProjects()
         } else {
             console.warn('No error handler for addPermission'); // TODO
@@ -56,7 +61,7 @@
         </tr>
     </thead>
     <tbody>
-        <tr>
+        <tr use:draft.attach>
             <td>
                 <input type="text" bind:value={request.project} />
             </td>
@@ -64,7 +69,7 @@
                 <input type="text" bind:value={request.permission} />
             </td>
             <td>
-                <button onclick={addPermission}>add permission</button>
+                <button onclick={draft.submit(addPermission)}>add permission</button>
             </td>
         </tr>
         {#each projects as project}
@@ -82,3 +87,4 @@
         {/each}
     </tbody>
 </table>
+<DraftActions {draft} />

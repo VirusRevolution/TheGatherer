@@ -1,15 +1,30 @@
 <script>
+    import { setContext } from 'svelte';
+    import { draftContext } from '../lib/formDraft.svelte.js';
+
     let { overlayClosed = ev => {} } = $props();
 
     let changed = false;
+    let draft = $state(null);
+
+    setContext(draftContext, {
+        register(form) {
+            draft = form;
+            changed = false;
+            return () => { if (draft === form) draft = null; };
+        },
+        close: event => overlayClosed(event)
+    });
 
     function markChanged(){
         changed = true;
     }
     function onclick(ev){
         ev.stopPropagation();
-        if (changed && !window.confirm('Discard unsaved changes?')) return;
-        overlayClosed(ev);
+        if (draft?.busy) return;
+        if ((changed || draft?.hasDraft) && !window.confirm('Discard unsaved changes?')) return;
+        if (draft) draft.discard(ev);
+        else overlayClosed(ev);
         return false;
     }
 </script>
@@ -30,11 +45,12 @@
 	    left: 50%;
 	    transform: translateX(-50%) translateY(-50%);
     }
-    button{
+    .actions{
         position: fixed;
         top: 0;
         right: 0;
         margin-top: 10px;
+        z-index: 1;
     }
 </style>
 
@@ -42,8 +58,14 @@
     <div class="overlay" oninput={markChanged} onchange={markChanged}>
         <slot></slot>
     </div>
-    <button type="button" {onclick}>
+</div>
+<div class="actions">
+    {#if draft}
+    <button type="button" disabled={draft.busy} onclick={draft.saveAndExit}>Save &amp; Exit</button>
+    {/if}
+    <button type="button" disabled={draft?.busy} {onclick}>
         <span class="symbol"></span>
         Close
     </button>
+    {#if draft?.error}<p role="alert">{draft.error}</p>{/if}
 </div>

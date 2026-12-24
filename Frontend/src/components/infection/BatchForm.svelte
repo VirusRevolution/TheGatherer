@@ -1,4 +1,5 @@
 <script>
+	import { formDraft } from '../../lib/formDraft.svelte.js';
 	import { post } from '../../lib/api.svelte';
 
 	let { batch_id, onSave } = $props();
@@ -23,6 +24,8 @@
 		['notes', 'Notes'],
 	];
 
+	const draft = formDraft(['infection-details', batch_id]);
+
 	async function saveBatch(event) {
 		event.preventDefault();
 		if (saving) return;
@@ -33,7 +36,9 @@
 		try {
 			const response = await post(`infection/batch/${encodeURIComponent(batch_id)}`, data);
 			if (!response.ok) throw new Error(`Could not save infection batch (${response.status}).`);
-			onSave(await response.json());
+			const details = await response.json();
+			await draft.clear();
+			onSave(details);
 		} catch (cause) {
 			error = cause.message;
 		} finally {
@@ -59,7 +64,7 @@
 </style>
 
 <h2>Add infection details</h2>
-<form onsubmit={saveBatch}>
+<form use:draft.attach onsubmit={draft.submit(saveBatch)}>
 	<span>Experiment</span>
 	<span>{batch_id}</span>
 	<span></span>

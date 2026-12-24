@@ -100,7 +100,7 @@ the methods:
 		const query = ev.currentTarget.value;
 		reset();
 		if (editable) value = query;
-		if (query.length >= 2) timer = setTimeout(() => loadProposals(query), 400);
+		if (query.length >= 2 && document.activeElement === input) timer = setTimeout(() => loadProposals(query), 400);
 	}
 </script>
 

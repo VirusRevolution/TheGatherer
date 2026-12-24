@@ -1,4 +1,5 @@
 <script>
+    import { formDraft } from '../../lib/formDraft.svelte.js';
     import { post } from '../../lib/api.svelte';
     import { sample_fields } from './fields.svelte';
 
@@ -6,6 +7,8 @@
 
 	let data = $state({ id: 0, experiment_id: experimentId });
     let error = $state('');
+
+    const draft = formDraft(['nanoparticle-sample', experimentId]);
 
     async function saveSample(event) {
         event.preventDefault();
@@ -20,7 +23,9 @@
                 error = typeof detail === 'string' ? detail : 'Check the sample fields.';
                 return;
             }
-            onSave(await response.json());
+            const savedSample = await response.json();
+            await draft.clear();
+            onSave(savedSample);
         } catch {
             error = 'Could not save sample.';
         } finally {
@@ -47,7 +52,7 @@
 </style>
 
 <h3>Add sequencing sample</h3>
-<form onsubmit={saveSample}>
+<form use:draft.attach onsubmit={draft.submit(saveSample)}>
     {#each sample_fields as field}
     <label>{field.replace(/_/g, ' ')}</label>
     <input type="text" bind:value={data[field]} />

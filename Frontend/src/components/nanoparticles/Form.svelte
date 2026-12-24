@@ -1,4 +1,5 @@
 <script>
+	import { formDraft } from '../../lib/formDraft.svelte.js';
 	import { setup_fields } from './fields.svelte';
 	import { post }   from '../../lib/api.svelte';
 
@@ -13,10 +14,16 @@
 		data.general.responsible_person = user.id;
 	}
 
+	const draft = formDraft(['nanoparticle', experiment.batch, experiment.id]);
+
 	async function onsubmit(ev) {
 		ev.preventDefault();
 		const resp = await post('nanoparticle',data);
-		if (resp.ok) onSave(await resp.json());
+		if (resp.ok) {
+			const setup = await resp.json();
+			await draft.clear();
+			onSave(setup);
+		}
 		// TODO: handle errors
 	}
 </script>
@@ -43,7 +50,7 @@
 <p>{experiment.description}</p>
 
 <h3>Sample Preparation</h3>
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	{#each setup_fields as field}
 	<label>{field.replace(/_/g, ' ')}</label>
 	<input type="text" bind:value={data[field]} />

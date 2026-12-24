@@ -20,15 +20,18 @@
 </script>
 
 <script>
+    import { formDraft } from '../../lib/formDraft.svelte.js';
     import { post } from '../../lib/api.svelte';
 
     let { experimentId, onSave, saving = $bindable(false) } = $props();
     let error = $state('');
 
+    const draft = formDraft(['sequencing-sample', experimentId]);
+
     async function saveSample(event) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
-        const sample = { experiment: experimentId, files: [] };
+        const sample = { experiment_id: experimentId, files: [] };
         for (const [key, , step] of fields) {
             const value = values.get(key).trim();
             if (value) sample[key] = step ? Number(value) : value;
@@ -43,7 +46,9 @@
                 error = typeof detail === 'string' ? detail : 'Check the sample fields.';
                 return;
             }
-            onSave(await response.json());
+            const savedSample = await response.json();
+            await draft.clear();
+            onSave(savedSample);
         } catch {
             error = 'Could not save sample.';
         } finally {
@@ -69,7 +74,7 @@
 </style>
 
 <h2>Add sequencing sample</h2>
-<form onsubmit={saveSample}>
+<form use:draft.attach onsubmit={draft.submit(saveSample)}>
     {#each fields as [key, label, step, required] (key)}
         <label>
             {label}

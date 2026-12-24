@@ -38,6 +38,7 @@
     }
 
     function overlayClosed(ev){
+        hideAliquotForm(ev);
         selected = null;
     }
 

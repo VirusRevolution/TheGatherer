@@ -1,4 +1,5 @@
 <script>
+    import { formDraft } from '../lib/formDraft.svelte.js';
     import { post } from '../lib/api.svelte';
 
     import UserSelector from './autocomplete/UserSelector.svelte';
@@ -16,6 +17,11 @@
     let error = $state('');
     let saving = $state(false);
 
+    const draft = formDraft(['technique', batch_id], {
+        capture: () => data.responsible_person,
+        restore: person => { data.responsible_person = person; }
+    });
+
     function commit(user) {
         data.responsible_person = user.id;
     }
@@ -27,7 +33,11 @@
     async function onsubmit(ev) {
         ev.preventDefault();
         const resp = await post(`batch/${encodeURIComponent(batch_id)}/experiments`,data);
-        if (resp.ok) onSave(await resp.json());
+        if (resp.ok) {
+            const saved = await resp.json();
+            await draft.clear();
+            onSave(saved);
+        }
         // TODO
     }
 </script>
@@ -43,7 +53,7 @@
 </style>
 
 <h2>Add Technique</h2>
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
     <label>Experiment</label>
     <span>{batch_id}</span>
 

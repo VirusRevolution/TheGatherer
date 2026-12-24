@@ -1,4 +1,5 @@
 <script>
+	import { formDraft } from '../../lib/formDraft.svelte.js';
 	import BatchForm from './BatchForm.svelte'
 	import Overlay   from '../Overlay.svelte';
 
@@ -52,11 +53,17 @@
 		}
 	}
 
+	const draft = formDraft(['infection-sample', experiment.batch, experiment.id]);
+
 	async function onsubmit(ev){
 		ev.stopPropagation();
 		ev.preventDefault();
 		const resp = await post(`infection/experiment/${experiment.id}`, new_sample);
-		if (resp.ok) onSave(await resp.json());
+		if (resp.ok) {
+			const sample = await resp.json();
+			await draft.clear();
+			onSave(sample);
+		}
 		// TODO: error handling
 	}
 
@@ -80,7 +87,7 @@
 Checking infection details…
 {:else if batch_details}
 <h1>Add new infection sample</h1>
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>Technique</label>
 	<span>{experiment.id}: {experiment.title}</span>
 

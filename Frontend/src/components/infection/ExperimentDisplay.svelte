@@ -1,5 +1,7 @@
 <script>
+	import { formDraft } from '../../lib/formDraft.svelte.js';
 	import { post }    from '../../lib/api.svelte';
+	import DraftActions from '../DraftActions.svelte';
 	import UserDisplay from '../../UserDisplay.svelte';
 
 	let { experiment, batch_id, aliquot, onSampleSave } = $props();
@@ -11,6 +13,8 @@
 		'propagation_substrate', 'propagation_incubation', 'propagation_expected_effect',
 		'providing_institution', 'providing_date', 'reference_doi', 'notes',
 	];
+
+	const draft = formDraft(['legacy-infection-sample', batch_id, experiment.general.id, aliquot.id]);
 
 	async function saveSample(event) {
 		event.preventDefault();
@@ -25,7 +29,9 @@
 				...details, batch_id: batch_id, aliquot_id: aliquot.id,
 			});
 			if (!response.ok) throw new Error(`Could not save sample (${response.status}).`);
-			onSampleSave(experimentId, await response.json());
+			const sample = await response.json();
+			await draft.clear();
+			onSampleSave(experimentId, sample);
 			form.reset();
 		} catch (cause) {
 			error = cause.message;
@@ -45,7 +51,7 @@
 	</tbody>
 </table>
 <h2>Add sample</h2>
-<form onsubmit={saveSample}>
+<form use:draft.attach onsubmit={draft.submit(saveSample)}>
 	{#each fields as field (field)}
 		<label for={`sample-${field}`}>{field.replaceAll('_', ' ')}</label>
 		{#if field === 'notes'}
@@ -60,6 +66,7 @@
 	<span></span><button disabled={saving}>Save sample</button>
 	{#if error}<p role="alert">{error}</p>{/if}
 </form>
+<DraftActions {draft} />
 
 <h2>Samples</h2>
 <table>

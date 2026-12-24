@@ -10,7 +10,8 @@
 
 -->
 <script>
-	import { onMount } from 'svelte';
+	import { formDraft } from '../lib/formDraft.svelte.js';
+	import DraftActions from './DraftActions.svelte';
 	import { get, post } from '../lib/api.svelte';
 	import { logout, user }      from '../lib/user.svelte';
 
@@ -33,10 +34,13 @@
 		data.id = user_id;
 	}
 
+	const draft = formDraft(['user', user_id], { load });
+
 	async function onsubmit(ev){
 	    ev.preventDefault();
 		const resp = await post(user_id ? `user/${user_id}` : 'user', data);
 		if (resp.ok) {
+			await draft.clear();
 			if (current_user_changes_id) {
 				logout();
 				return;
@@ -45,7 +49,6 @@
 		}
 	}
 
-	onMount(load);
 </script>
 
 <style>
@@ -64,14 +67,14 @@
 {#if !user_id}
 <h1>Add user</h1>
 {/if}
-<form {onsubmit}>
+<form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>ID (email)</label>
 	<input type="email" bind:value={data.id} placeholder="Email address"/>
 	{#if current_user_changes_id}
 	<!-- id of current user altered -->
 	<span class="warn">
 		Saving a new email will sign you out!
-		<button onclick={reset}>Reset email</button>
+		<button type="button" onclick={reset}>Reset email</button>
 	</span>
 	{/if}
 	<label>Name</label>
@@ -86,4 +89,5 @@
 		{/if}
 	</button>
 </form>
+{#if !draft.inOverlay}<DraftActions {draft} />{/if}
 
