@@ -1,12 +1,14 @@
 <script>
     let { overlayClosed = ev => {} } = $props();
 
-    function ignore(ev){
-        ev.stopPropagation();
-        return false;
+    let changed = false;
+
+    function markChanged(){
+        changed = true;
     }
     function onclick(ev){
         ev.stopPropagation();
+        if (changed && !window.confirm('Discard unsaved changes?')) return;
         overlayClosed(ev);
         return false;
     }
@@ -36,11 +38,11 @@
     }
 </style>
 
-<div class="shadow" {onclick}>
-    <div class="overlay" onclick={ignore}>
+<div class="shadow">
+    <div class="overlay" oninput={markChanged} onchange={markChanged}>
         <slot></slot>
     </div>
-    <button {onclick}>
+    <button type="button" {onclick}>
         <span class="symbol"></span>
         Close
     </button>
