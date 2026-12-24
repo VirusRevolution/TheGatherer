@@ -1,70 +1,148 @@
 <script>
+    import { onMount, untrack } from 'svelte';
+    import { SvelteMap, SvelteSet } from 'svelte/reactivity';
     import { get } from '../lib/api.svelte';
 
     import Overlay from './Overlay.svelte';
     import ExperimentForm from './ExperimentForm.svelte';
-    import UserDisplay from './UserDisplay.svelte';
 
-    let { batch_id, selected = $bindable(), editing = $bindable(false) } = $props();
-    let experiments = $state([]);
-    let form = $state(false);
+    let { batches, batch, selected = $bindable(), form = $bindable(), onSelect, onAddExperiment } = $props();
+    const expanded = new SvelteSet();
+    const techniques = new SvelteMap();
+    const loading = new SvelteSet();
+    const failed = new SvelteSet();
+    let listButton = $state();
 
-    function addExperiment() {
-        form = true;
+    async function expand(id){
+        expanded.add(id);
+        if ((techniques.has(id) && !failed.has(id)) || loading.has(id)) return;
+        loading.add(id);
+        failed.delete(id);
+        try {
+            const resp = await get(`batch/${encodeURIComponent(id)}/experiments`);
+            if (resp.ok){
+                const entries = await resp.json();
+                const current = techniques.get(id) ?? [];
+                techniques.set(id, [...entries.filter(entry => !current.some(item => item.id === entry.id)), ...current]);
+            } else failed.add(id);
+        } catch {
+            failed.add(id);
+        } finally {
+            loading.delete(id);
+        }
     }
 
-    async function load(){
-    	const resp = await get(`batch/${encodeURIComponent(batch_id)}/experiments`);
-    	if (resp.ok) experiments = await resp.json();
-    	// TODO: error handling
+    function toggle(id){
+        if (expanded.has(id)) expanded.delete(id);
+        else expand(id);
     }
 
-    function onSave(experiment){
-        if (editing) Object.assign(selected, experiment);
-        else experiments.push(experiment);
-        overlayClosed();
+    function selectBatch(entry){
+        onSelect(entry);
+        expand(entry.id);
     }
 
-    function overlayClosed() {
-        form = false;
-        editing = false;
+    function selectTechnique(entry, technique){
+        onSelect(entry);
+        selected = technique;
     }
 
-	function selectExperiment(experiment){
-	    selected = experiment;
+    function onSave(technique){
+        const id = batch.id;
+        const entries = techniques.get(id) ?? [];
+        const index = entries.findIndex(entry => entry.id === technique.id);
+        techniques.set(id, index === -1
+            ? [...entries, technique]
+            : entries.map(entry => entry.id === technique.id ? technique : entry));
+        if (form === 'edit') selected = technique;
+        expanded.add(id);
+        form = null;
     }
 
-    $effect(load);
+    onMount(() => listButton.focus());
+
+    $effect(() => {
+        const id = batch.id;
+        untrack(() => expand(id));
+    });
 </script>
 
-<h2>Techniques</h2>
-<button onclick={addExperiment}>Add Technique</button>
-
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Title</th>
-            <th>Experiment</th>
-            <th>Responsible Person</th>
-            <th>Date</th>
-        </tr>
-    </thead>
-    <tbody>
-        {#each experiments as ex (ex.id)}
-        <tr onclick={ev => selectExperiment(ex)} class={selected && selected.id == ex.id?'selected':''}>
-            <td>{ex.id}</td>
-        <td>{ex.title}</td>
-        <td>{ex.batch}</td>
-        <td><UserDisplay id={ex.responsible_person} /></td>
-        <td>{ex.date.replace('T',' ')}</td>
-        </tr>
+<aside aria-label="Experiment browser">
+    <button bind:this={listButton} onclick={() => onSelect(null)}>List of experiments</button>
+    <ul>
+        {#each batches as entry (entry.id)}
+        <li>
+            <div class="branch">
+                <button class="toggle" aria-expanded={expanded.has(entry.id)}
+                    aria-label={(expanded.has(entry.id) ? 'Collapse ' : 'Expand ') + entry.id}
+                    onclick={() => toggle(entry.id)}>{expanded.has(entry.id) ? '−' : '+'}</button>
+                <button aria-pressed={batch.id === entry.id} onclick={() => selectBatch(entry)}>
+                    {entry.id} ({entry.virus})
+                </button>
+            </div>
+            {#if expanded.has(entry.id)}
+            <ul>
+                {#each techniques.get(entry.id) ?? [] as technique (technique.id)}
+                <li><button aria-pressed={selected?.id === technique.id}
+                    onclick={() => selectTechnique(entry, technique)}>{technique.id} ({technique.title})</button></li>
+                {:else}
+                <li>{loading.has(entry.id) ? 'Loading techniques…'
+                    : failed.has(entry.id) ? 'Could not load techniques. Collapse and expand to retry.'
+                    : 'No techniques yet.'}</li>
+                {/each}
+            </ul>
+            {/if}
+        </li>
         {/each}
-    </tbody>
-</table>
+    </ul>
+    {#if onAddExperiment}
+    <button class="add-experiment" onclick={onAddExperiment}>Add New Experiment</button>
+    {/if}
+</aside>
 
-{#if form || (editing && selected)}
-<Overlay {overlayClosed} fixed={editing}>
-    <ExperimentForm {batch_id} technique={editing ? selected : null} {onSave} />
+{#if form}
+<Overlay overlayClosed={() => form = null} fixed>
+    <ExperimentForm batch_id={batch.id} technique={form === 'edit' ? selected : null} {onSave} />
 </Overlay>
 {/if}
+
+<style>
+    aside {
+        border: 1px solid #999;
+        padding: .75rem;
+        box-sizing: border-box;
+        min-height: 100dvh;
+    }
+    .add-experiment {
+        margin-top: .5rem;
+    }
+    ul {
+        list-style: none;
+        margin: .5rem 0 0;
+        padding: 0;
+    }
+    ul ul {
+        padding-left: 1.5rem;
+    }
+    li {
+        margin: .25rem 0;
+    }
+    .branch {
+        display: flex;
+        align-items: flex-start;
+        gap: .25rem;
+    }
+    button {
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+    .toggle {
+        min-width: 2rem;
+        padding-inline: .35rem;
+        text-align: center;
+    }
+    button[aria-pressed="true"] {
+        color: #242424;
+        background: gold;
+    }
+</style>

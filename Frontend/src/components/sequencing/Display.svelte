@@ -4,62 +4,67 @@
 </script>
 
 <style>
-    .notes{
-        max-width: 50vw;
-        text-align: justify;
-    }
-    tr:nth-child(n+2) th {
-        text-align: right;
-    }
-    td {
-        text-align: left;
-        padding-right: 20px;
+    .sequencing {
+        display: block;
     }
     table {
-      border-spacing: 10px 0;
+        border-collapse: collapse;
+        margin: 0 auto 1rem;
     }
-
+    caption {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: .5rem;
+    }
+    th, td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
+        text-align: left;
+    }
 </style>
 
 <section class="sequencing">
     <h1>Sequencing</h1>
     <table>
-        <thead>
-            <tr>
-                <th colspan="2">Preparation</th>
-                <th colspan="3">Strategy</th>
-
-            </tr>
-        </thead>
+        <caption>Preparation</caption>
         <tbody>
             <tr>
-                <th>Extraction Method</th>
+                <th scope="row">Extraction Method</th>
                 <td>{sequencing.preparation.extraction_method}</td>
-                <th>Sequencer</th>
-                <td>{sequencing.strategy.sequencer}</td>
-                <th>Notes</th>
             </tr>
             <tr>
-                <th>Library Preparation</th>
+                <th scope="row">Library Preparation</th>
                 <td>{sequencing.preparation.library_preparation}</td>
-                <th>R1</th>
-                <td>{sequencing.strategy.r1}</td>
-                <td class="notes" rowspan="5">{sequencing.strategy.notes}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table>
+        <caption>Strategy</caption>
+        <tbody>
+            <tr>
+                <th scope="row">Sequencer</th>
+                <td>{sequencing.strategy.sequencer}</td>
             </tr>
             <tr>
-                <td colspan="2"></td>
-                <th>R2</th>
+                <th scope="row">R1</th>
+                <td>{sequencing.strategy.r1}</td>
+            </tr>
+            <tr>
+                <th scope="row">R2</th>
                 <td>{sequencing.strategy.r2}</td>
             </tr>
             <tr>
-                <td colspan="2"></td>
-                <th>I1</th>
+                <th scope="row">I1</th>
                 <td>{sequencing.strategy.i1}</td>
             </tr>
             <tr>
-                <td colspan="2"></td>
-                <th>I2</th>
+                <th scope="row">I2</th>
                 <td>{sequencing.strategy.i2}</td>
+            </tr>
+            <tr>
+                <th scope="row">Notes</th>
+                <td>{sequencing.strategy.notes}</td>
             </tr>
         </tbody>
     </table>

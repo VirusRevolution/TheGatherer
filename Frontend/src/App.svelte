@@ -18,6 +18,7 @@
 {:else}
     <NavBar />
     <main>
+        <Route path="/"         component={Batches} />
         <Route path="/batches"  component={Batches} />
         <Route path="/people"   component={People} />
         <Route path="/profile"  component={Profile} />
@@ -29,3 +30,8 @@
 {/if}
 </Router>
 
+<style>
+    main {
+        min-width: 0;
+    }
+</style>

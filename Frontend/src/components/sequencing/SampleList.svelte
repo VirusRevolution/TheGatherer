@@ -47,7 +47,8 @@
 <h2>Samples</h2>
 <button onclick={() => showForm = true}>Add sample</button>
 
-<div style="overflow-x: auto">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (Allow keyboard users to scroll the table.) -->
+<div class="sample-table" role="region" aria-label="Sequencing samples" tabindex="0">
     <table>
         <thead>
 			<tr>
@@ -96,3 +97,18 @@
     </code>
 </pre>
 <!-- -->
+
+<style>
+    .sample-table {
+        overflow-x: auto;
+        margin-top: 1rem;
+    }
+    table {
+        border-collapse: collapse;
+    }
+    th, td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
+        text-align: left;
+    }
+</style>

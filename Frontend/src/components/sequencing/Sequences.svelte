@@ -1,4 +1,5 @@
 <script>
+	import { onMount } from 'svelte';
 	import { get } from '../../lib/api.svelte';
 
 	import Form    from './Form.svelte';
@@ -8,6 +9,8 @@
 	let sequencing = $state(null);
 	let form       = $state(false);
 
+	let missing = $state(false);
+
 	function defaultDisplay(sequencing){
 		console.log('displaySequencing(…)',sequencing);
 	}
@@ -15,6 +18,7 @@
 	async function load(){
 		const resp = await get(`sequencing/${experiment.id}`);
 		if (resp.ok) sequencing = await resp.json();
+		else missing = resp.status === 404;
 	}
 
 	async function onclick(){
@@ -32,32 +36,25 @@
 		form = false;
 	}
 
-	function update(){
-		sequencing = null;
-		if (experiment) load();
-	}
-
-
-	$effect(update);
+	onMount(load);
 </script>
-{#if form}
-<Overlay {overlayClosed} fixed={!!sequencing}>
-    <Form {experiment} existing={sequencing} onSave={sequenceSaved} />
-</Overlay>
-{:else if sequencing}
-<div {onclick} class={selected==sequencing?'selected':''}>
-	<span>Sequencing:</span>
-	<span>{sequencing.strategy.sequencer}</span>
-</div>
-{#if canEdit}<button onclick={() => form = true}>Edit Sequencing Data</button>{/if}
-{:else}
-<button onclick={ev => form = true}>Add Sequencing Data</button>
-{/if}
 
-<!--
-<pre>
-	<code>
-		{JSON.stringify(experiment, null, 2)}
-	</code>
-</pre>
--->
+<tr>
+    <th scope="row">Sequencing experiment</th>
+    <td>
+        <button disabled={!canEdit || !missing || !!sequencing} onclick={() => form = true}>Add Sequencing Data</button>
+    </td>
+    <td>
+        <button disabled={!canEdit || !sequencing} onclick={() => form = true}>Edit Sequencing Data</button>
+        {#if form}
+        <Overlay {overlayClosed} fixed>
+            <Form {experiment} existing={sequencing} onSave={sequenceSaved} />
+        </Overlay>
+        {/if}
+    </td>
+    <td class="row-records">
+        {#if sequencing}
+        <button class:selected={selected === sequencing} {onclick}>Sequencing: {sequencing.strategy.sequencer}</button>
+        {/if}
+    </td>
+</tr>

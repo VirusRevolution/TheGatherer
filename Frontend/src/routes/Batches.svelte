@@ -1,47 +1,21 @@
 <script>
-    import { onMount }   from 'svelte';
-    import { get, post } from '../lib/api.svelte';
-    import { user }      from '../lib/user.svelte';
+    import { onMount, tick } from 'svelte';
+    import { get } from '../lib/api.svelte';
+    import { user } from '../lib/user.svelte';
 
-    import Autocomplete from '../components/autocomplete/Input.svelte';
-    import BatchForm    from '../components/BatchForm.svelte';
+    import BatchForm from '../components/BatchForm.svelte';
     import BatchDisplay from '../components/BatchDisplay.svelte';
-    import Overlay      from '../components/Overlay.svelte';
-    import UserDisplay  from '../components/UserDisplay.svelte';
-    import UserSelector from '../components/autocomplete/UserSelector.svelte';
+    import Experiments from '../components/Experiments.svelte';
+    import ExperimentDisplay from '../components/ExperimentDisplay.svelte';
+    import Overlay from '../components/Overlay.svelte';
+    import UserDisplay from '../components/UserDisplay.svelte';
 
     let batches = $state([]);
     let show_batch_form = $state(false);
     let selected_batch = $state(null);
-
-    let new_batch = $state({
-        id : "",
-        virus : "",
-        responsible_person : ""
-    })
-
-    let disabled = $derived(!new_batch.id || !new_batch.virus | !new_batch.responsible_person);
-
-    function commit(user){
-        new_batch.responsible_person = user.email;
-    }
-
-    async function createBatch(ev){
-        const resp = await post('batch', new_batch);
-        if (resp.ok) batches.push(await resp.json());
-        // TODO: error handling
-    }
-
-    async function getVirs(key){
-        console.log(key);
-        const resp = await get(`batch/virus/${key}`);
-        if (resp.ok) return await resp.json();
-        return [];
-    }
-
-	function overlayClosed(ev){
-		show_batch_form = false;
-	}
+    let selected_technique = $state(null);
+    let technique_form = $state(null);
+    let tableRegion = $state();
 
     async function loadBatches(){
         const resp = await get('batch');
@@ -50,8 +24,11 @@
         } else console.error('No error handler for loadBatches(…)'); // TODO
     }
 
+    function showBatchForm(){
+        show_batch_form = true;
+    }
+
     function onSave(batch){
-        console.log('added',{batch});
         batches.push(batch);
         show_batch_form = false;
     }
@@ -61,56 +38,108 @@
         if (selected_batch?.id === batch.id) selected_batch = batch;
     }
 
-	function selectBatch(batch){
-	    selected_batch = batch;
-	}
-
-    function showBatchForm(ev){
-		show_batch_form = true;
-	}
+    async function selectBatch(batch){
+        selected_batch = batch;
+        selected_technique = null;
+        if (!batch){
+            await tick();
+            tableRegion?.focus();
+        }
+    }
 
     onMount(loadBatches);
 </script>
 
-<section class="batches {selected_batch?'slim':''}">
+{#if selected_batch}
+<div class="experiment-browser">
+    <Experiments {batches} batch={selected_batch} bind:selected={selected_technique}
+        bind:form={technique_form} onSelect={selectBatch} onAddExperiment={user.is_admin ? showBatchForm : null} />
+    <div class="record">
+        {#if selected_technique}
+        {#key selected_technique.id}
+        <ExperimentDisplay experiment={selected_technique} onEdit={() => technique_form = 'edit'} />
+        {/key}
+        {:else}
+        {#key selected_batch.id}
+        <BatchDisplay batch={selected_batch} {onUpdate} onAddTechnique={() => technique_form = 'add'} />
+        {/key}
+        {/if}
+    </div>
+</div>
+{:else}
+<section class="batches">
     <h1>Experiments</h1>
     {#if user.is_admin}
-    {#if show_batch_form}
-    <Overlay {overlayClosed}>
-        <BatchForm {onSave} />
-    </Overlay>
-    {:else}
-    <button onclick={showBatchForm}>Add Experiment</button>
+    <button onclick={showBatchForm}>Add New Experiment</button>
     {/if}
-    {/if}
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Virus</th>
-                <th>Responsible person</th>
-                <th>Created at</th>
-            </tr>
-        </thead>
-        <tbody>
-        {#each batches as batch(batch.id)}
-            <tr onclick={ev => selectBatch(batch)} class={selected_batch && batch.id == selected_batch.id?'selected':''}>
-                <td>{batch.id}</td>
-                <td>{batch.virus}</td>
-                <td>
-                    <UserDisplay id={batch.responsible_person} />
-                </td>
-                <td>{batch.creation_time.replace('T', ' ')}</td>
-            </tr>
-        {/each}
-        </tbody>
-    </table>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Allow keyboard users to scroll the table.) -->
+    <div class="table-scroll" role="region" aria-label="Experiment table" tabindex="0" bind:this={tableRegion}>
+        <table>
+            <caption>List of experiments</caption>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Virus</th>
+                    <th scope="col">Responsible person</th>
+                    <th scope="col">Created at</th>
+                </tr>
+            </thead>
+            <tbody>
+            {#each batches as batch (batch.id)}
+                <tr>
+                    <td><button onclick={() => selectBatch(batch)}>{batch.id}</button></td>
+                    <td>{batch.virus}</td>
+                    <td><UserDisplay id={batch.responsible_person} /></td>
+                    <td>{batch.creation_time.replace('T', ' ')}</td>
+                </tr>
+            {/each}
+            </tbody>
+        </table>
+    </div>
 </section>
-
-{#if selected_batch}
-{#key selected_batch.id}
-<BatchDisplay batch={selected_batch} {onUpdate} />
-{/key}
 {/if}
 
-<!-- <pre style="text-align: left">new batch:<code>{JSON.stringify(new_batch,null,2)}</code></pre><!-- -->
+{#if show_batch_form}
+<Overlay overlayClosed={() => show_batch_form = false} fixed>
+    <BatchForm {onSave} />
+</Overlay>
+{/if}
+
+<style>
+    .batches {
+        display: block;
+    }
+    .table-scroll {
+        margin: 1.5rem 1rem;
+        overflow-x: auto;
+    }
+    table {
+        border-collapse: collapse;
+    }
+    caption {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: .5rem;
+    }
+    th, td {
+        border: 1px solid #999;
+        padding: .5rem 1rem;
+        text-align: left;
+        white-space: nowrap;
+    }
+    .experiment-browser {
+        display: grid;
+        grid-template-columns: minmax(13rem, 1fr) minmax(0, 4fr);
+        gap: 1rem;
+        padding: 1rem;
+    }
+    .record {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 42rem) {
+        .experiment-browser {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
