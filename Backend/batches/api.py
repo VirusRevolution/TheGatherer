@@ -2,6 +2,7 @@ from constants.misc         import GET, POST
 from database.top_level_api import TopLevelDB
 from fastapi                import APIRouter, Depends, HTTPException, status
 from model.base             import Aliquot, AliquotId, Batch, BatchId, Experiment
+from model.errors           import MissingUserException
 from model.user             import SessionData
 from session.manager        import SessionManager
 from typing                 import Annotated
@@ -25,6 +26,21 @@ class BatchApi(APIRouter):
             if not session.user.is_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
             return self._top_levels.add_batch(batch)
+
+        async def update_batch(batch_id: BatchId, batch: Batch, session: Annotated[SessionData, Depends(session_manager)]):
+            if not session.user.is_admin:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can edit experiments.")
+            if batch.id != batch_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Experiment ID cannot be changed.")
+            if len(batch.virus) > 255:
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Virus must be at most 255 characters.")
+            try:
+                updated = self._top_levels.update_batch(batch)
+            except MissingUserException as error:
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+            if updated is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiment not found.")
+            return updated
 
         async def add_new_experiment(batch_id: BatchId, experiment: Experiment, session: Annotated[SessionData, Depends(session_manager)]):
             if not session.user.is_admin:
@@ -55,6 +71,7 @@ class BatchApi(APIRouter):
         self.add_api_route("", list_batches,  methods=[GET])
         self.add_api_route("", add_new_batch, methods=[POST])
         self.add_api_route("/{batch_id}", get_batch, methods=[GET])
+        self.add_api_route("/{batch_id}", update_batch, methods=[POST])
         self.add_api_route("/virus/{key}", search_virus, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", list_aliquots, methods=[GET])
         self.add_api_route("/{batch_id}/aliquots", add_new_aliquot, methods=[POST])

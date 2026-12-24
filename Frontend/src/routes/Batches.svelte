@@ -56,6 +56,11 @@
         show_batch_form = false;
     }
 
+    function onUpdate(batch){
+        batches = batches.map(entry => entry.id === batch.id ? batch : entry);
+        if (selected_batch?.id === batch.id) selected_batch = batch;
+    }
+
 	function selectBatch(batch){
 	    selected_batch = batch;
 	}
@@ -104,7 +109,7 @@
 
 {#if selected_batch}
 {#key selected_batch.id}
-<BatchDisplay batch={selected_batch} />
+<BatchDisplay batch={selected_batch} {onUpdate} />
 {/key}
 {/if}
 

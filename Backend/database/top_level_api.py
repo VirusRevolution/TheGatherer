@@ -10,6 +10,9 @@ class TopLevelDB(APIRouter):
     def add_batch(self, batch: Batch) -> Batch:
         not_implemented()
 
+    def update_batch(self, batch: Batch) -> Batch | None:
+        not_implemented()
+
     def add_experiment(self, experiment: Experiment) -> Experiment:
         not_implemented()
 

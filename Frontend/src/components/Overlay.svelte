@@ -2,7 +2,7 @@
     import { setContext } from 'svelte';
     import { draftContext } from '../lib/formDraft.svelte.js';
 
-    let { overlayClosed = ev => {} } = $props();
+    let { overlayClosed = ev => {}, fixed = false } = $props();
 
     let changed = false;
     let draft = $state(null);
@@ -39,6 +39,10 @@
         background: rgba(0,0,0,0.8);
         backdrop-filter: blur(3px)
     }
+    .shadow.fixed{
+        position: fixed;
+        z-index: 1;
+    }
     .overlay{
 	    position: absolute;
 	    top: 50%;
@@ -54,7 +58,7 @@
     }
 </style>
 
-<div class="shadow">
+<div class="shadow" class:fixed>
     <div class="overlay" oninput={markChanged} onchange={markChanged}>
         <slot></slot>
     </div>

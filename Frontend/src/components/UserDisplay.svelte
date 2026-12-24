@@ -2,7 +2,7 @@
     import { getUser } from '../lib/user.svelte';
     let { id } = $props();
 
-    let userPromise = getUser(id);
+    let userPromise = $derived(getUser(id));
 </script>
 
 {#await userPromise}

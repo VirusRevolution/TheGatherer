@@ -88,6 +88,27 @@ class TopLevelMixin(TopLevelDB):
             batch.creation_time = cursor.fetchone()[CREATION_TIME]
             return batch
 
+    def update_batch(self, batch: Batch) -> Batch | None:
+        if self.get_user(batch.responsible_person) is None:
+            raise MissingUserException(batch.responsible_person)
+
+        connection = self.connection()
+        try:
+            with connection.cursor(cursor=DictCursor) as cursor:
+                cursor.execute(f"SELECT {CREATION_TIME} FROM {TABLE_BATCHES} WHERE {ID} = %s FOR UPDATE", (batch.id,))
+                row = cursor.fetchone()
+                if row is not None:
+                    cursor.execute(f"UPDATE {TABLE_BATCHES} SET {VIRUS} = %s, {RESPONSIBLE} = %s WHERE {ID} = %s", (batch.virus, batch.responsible_person, batch.id))
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+
+        if row is None:
+            return None
+        batch.creation_time = row[CREATION_TIME]
+        return batch
+
     def add_experiment(self, experiment: Experiment) -> Experiment:
         connection = self.connection()
         with connection.cursor(cursor=DictCursor) as cursor:

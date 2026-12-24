@@ -18,6 +18,9 @@
     import UserSelector from '../components/autocomplete/UserSelector.svelte';
 
 	let data = $state({});
+	let initialResponsible = $state('');
+	let error = $state('');
+	let endpoint = $derived(batch_id === null ? 'batch' : `batch/${encodeURIComponent(batch_id)}`);
 
 	const draft = formDraft(['experiment', batch_id], {
 		load,
@@ -34,22 +37,28 @@
 	}
 
 	async function load(){
-		if (!batch_id) return;
-		const resp = await get(`batch/${batch_id}`);
-		if (resp.ok) data = await resp.json();
-	}
-
-	function reset(ev){
-		data.id = batch_id;
+		if (batch_id === null) return;
+		const resp = await get(endpoint);
+		if (resp.ok) {
+			data = await resp.json();
+			initialResponsible = data.responsible_person;
+		}
 	}
 
 	async function onsubmit(ev){
 	    ev.preventDefault();
-		const resp = await post(batch_id ? `batch/${batch_id}` : 'batch', data);
-		if (resp.ok) {
-			const saved = await resp.json();
+		error = '';
+		try {
+			const resp = await post(endpoint, data);
+			const result = await resp.json();
+			if (!resp.ok) {
+				error = typeof result.detail === 'string' ? result.detail : 'Could not save experiment.';
+				return;
+			}
 			await draft.clear();
-			onSave(saved);
+			onSave(result);
+		} catch {
+			error = 'Could not save experiment.';
 		}
 	}
 
@@ -65,18 +74,18 @@
 	}
 </style>
 
-{#if !batch_id}
-<h1>Add experiment</h1>
-{/if}
+<h1>{batch_id === null ? 'Add experiment' : 'Edit experiment'}</h1>
 <form use:draft.attach onsubmit={draft.submit(onsubmit)}>
 	<label>ID</label>
-	<input type="text" bind:value={data.id} placeholder="Experiment ID"/>
+	<input type="text" bind:value={data.id} placeholder="Experiment ID" readonly={batch_id !== null}/>
 
 	<label>Virus</label>
 	<input type="text" bind:value={data.virus} placeholder="Virus" />
 
 	<label>Responsible person</label>
-	<UserSelector {commit} />
+	{#key initialResponsible}
+	<UserSelector {commit} preset={initialResponsible} />
+	{/key}
 
 	<span />
 	<button type="submit">
@@ -87,4 +96,5 @@
 		{/if}
 	</button>
 </form>
+{#if error}<p role="alert">{error}</p>{/if}
 
