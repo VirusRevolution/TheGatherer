@@ -49,39 +49,42 @@ the methods:
 		]
 	}
 
-    async function loadProposals(){
-        reset();
-        if (!input_value || input_value.length <2) return;
-        const json = await getProposals(input_value);
-        console.log(json);
-        proposals.options = json;
-
-    }
-
-    function onEnter(){ // set the selected option as current value of the Input
-        if (proposals.selected == null) return;
-        doSelect(proposals.selected);
+    async function loadProposals(query){
+        const pending = timer;
+        const options = await getProposals(query);
+        if (timer === pending) proposals.options = options ?? [];
     }
 
 	function doSelect(idx){
 		value = proposals.options[idx];
 		reset();
         input_value = display(value);
+        input.focus();
         if (editable) return; // we do not commit directly
         commit(value);
 	}
 
 	function onfocusout(ev){
-		reset();
+		if (!ev.currentTarget.contains(ev.relatedTarget)) reset();
 	}
 
     function onkeydown(ev){
-    	if (ev.key == 'Enter') ev.preventDefault();
+        if (ev.isComposing) return;
+        if (ev.key == 'Escape') return reset();
+        if (!proposals.options.length) return;
+        if (ev.key == 'ArrowDown' || ev.key == 'ArrowUp'){
+            ev.preventDefault();
+            select(ev.key == 'ArrowDown' ? 1 : -1);
+        }
+        if (ev.key == 'Enter' && proposals.selected != null){
+            ev.preventDefault();
+            doSelect(proposals.selected);
+        }
     }
 
-
     function reset(){
-        if (timer) clearTimeout(timer);
+        clearTimeout(timer);
+        timer = null;
         proposals.options = [];
         proposals.selected = null;
     }
@@ -93,18 +96,11 @@ the methods:
         if (proposals.selected > proposals.options.length - 1) proposals.selected = 0;
     }
 
-
 	function typed(ev){
-		ev.preventDefault();
-		ev.stopPropagation();
-		if (timer) clearTimeout(timer);
-		if (ev.key == 'Enter') return onEnter();
-		if (['ArrowLeft','ArrowRight'].includes(ev.key)) return;
-        if (ev.key == 'ArrowDown') return select(+1);
-        if (ev.key == 'ArrowUp') return select(-1);
-		if (ev.key == 'Escape') return reset();
-		if (editable) value = input_value;
-		timer = setTimeout(loadProposals,400);
+		const query = ev.currentTarget.value;
+		reset();
+		if (editable) value = query;
+		if (query.length >= 2) timer = setTimeout(() => loadProposals(query), 400);
 	}
 </script>
 
@@ -127,6 +123,16 @@ the methods:
         border-style: solid;
         padding: 0;
     }
+    button{
+        width: 100%;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
     ul{
         list-style-type: none;
         margin: 0;
@@ -134,13 +140,15 @@ the methods:
     }
 </style>
 
-<section>
-	<input bind:this={input} type="text" id={input_id} {placeholder} bind:value={input_value} onkeyup={typed} {onkeydown} {onfocusout} />
+<section {onfocusout}>
+	<input bind:this={input} type="text" id={input_id} {placeholder} bind:value={input_value} oninput={typed} {onkeydown} />
 	{#if proposals.options.length > 0}
 	<div>
 		<ul>
 			{#each proposals.options as option,i}
-			<li class={proposals.selected == i?'selected':''} onclick={ev => doSelect(i)}>{display(option)}</li>
+			<li class={proposals.selected == i?'selected':''}>
+				<button type="button" onmousedown={ev => ev.preventDefault()} onclick={() => doSelect(i)}>{display(option)}</button>
+			</li>
 			{/each}
 		</ul>
 	</div>
