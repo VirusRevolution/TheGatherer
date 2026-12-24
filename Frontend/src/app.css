@@ -66,6 +66,11 @@ button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
+#app{
+	min-height: 100vh;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+}
 footer{
 	position: sticky;
 	bottom: 0;
