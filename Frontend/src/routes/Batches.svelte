@@ -78,7 +78,7 @@
     {#if user.is_admin}
     {#if show_batch_form}
     <Overlay {overlayClosed}>
-        <AutoForm model_name="Batch" button="Create new batch" onSave={saveBatch} />
+        <AutoForm model_name="Batch" button="Create new batch" onSave={saveBatch} title="New Batch"/>
     </Overlay>
     {:else}
     <button onclick={showBatchForm}>Add Batch</button>

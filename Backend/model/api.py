@@ -1,7 +1,7 @@
 from typing import get_args
 
 from fastapi import APIRouter, HTTPException, status
-from model.base import Batch, Aliquot
+from model.base import Aliquot, Batch, Experiment
 
 
 class ModelApi(APIRouter):
@@ -12,8 +12,9 @@ class ModelApi(APIRouter):
 
     def get_model_description(self, model_name: str):
         model = {
+            'Aliquot': Aliquot,
             'Batch' : Batch,
-            'Aliquot': Aliquot
+            'Experiment': Experiment
         }.get(model_name, None)
         if model is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"Model {model_name} not found")

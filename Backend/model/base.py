@@ -56,13 +56,13 @@ class Aliquot(BaseModel):
     experiments: list[ExperimentId] = Field(default=[], repr=False) # hidden in forms
 
 class Experiment(BaseModel):
-    id: ExperimentId
-    batch: BatchId = Field(repr=False)
+    batch: BatchId = Field(frozen=True)
+    aliquots: list[AliquotId] = Field(default=[], frozen=True)
+    id: ExperimentId # non-editable in forms
     title: str
     description: str
     responsible_person: UserId
     date: CreationTime | None = None
-    aliquots: list[AliquotId] = []
 
 
 class File(BaseModel):

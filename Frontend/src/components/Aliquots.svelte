@@ -72,7 +72,7 @@
 {#if user.is_admin}
 {#if show_aliquot_form}
 <Overlay {overlayClosed}>
-	<AutoForm button="Create new aliquot" model_name="Aliquot" onSave={saveAliquot} {template} />
+	<AutoForm button="Create new aliquot" model_name="Aliquot" onSave={saveAliquot} {template} title="New Aliquot" />
 </Overlay>
 {:else}
 <button onclick={showAliquotForm}>Add Aliquot</button>

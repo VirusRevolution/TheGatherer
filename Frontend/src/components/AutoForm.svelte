@@ -1,7 +1,9 @@
 <script>
+    // TODO: Extend to allow for multiple models
+
     import { get } from '../lib/api.svelte';
     import UserSelector from "./autocomplete/UserSelector.svelte";
-    let { button = "Save", model_name, onSave = defaultOnSave, template = {} } = $props();
+    let { button = "Save", model_name, onSave = defaultOnSave, template = {}, title = null } = $props();
     let fields = $state(null);
     let data = $state(template);
 
@@ -50,6 +52,9 @@
     }
 </style>
 
+{#if title}
+<h2>{title}</h2>
+{/if}
 {#if fields}
 <form {onsubmit}>
     {#each fields.filter(f => f.form !== 'hidden') as field}
@@ -57,6 +62,8 @@
     <span>{data[field.name]}</span>
     {:else if field.type === 'UserId'}
     <UserSelector bind:user_id={data[field.name]}/>
+    {:else if field.name === 'description'}
+    <textarea bind:value={data[field.name]} />
     {:else}
     <input type={typeOf(field)} bind:value={data[field.name]} />
     {/if}

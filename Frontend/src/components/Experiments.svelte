@@ -1,13 +1,18 @@
 <script>
-    import { get } from '../lib/api.svelte';
+    import { get, post }  from '../lib/api.svelte';
 
-    import Overlay from './Overlay.svelte';
-    import ExperimentForm from './ExperimentForm.svelte';
-    import UserDisplay from './UserDisplay.svelte';
+    import AutoForm       from './AutoForm.svelte';
+    import Overlay        from './Overlay.svelte';
+    import UserDisplay    from './UserDisplay.svelte';
 
     let { aliquot, selected = $bindable() } = $props();
     let experiments = $state([]);
     let form = $state(false);
+    const template = {
+        id : 0,
+        batch: aliquot.batch,
+        aliquots : [ aliquot.id ]
+    }
 
     function addExperiment() {
         form = true;
@@ -26,6 +31,12 @@
 
     function overlayClosed(ev) {
         form = false;
+    }
+
+    async function saveExperiment(data){
+        const resp = await post(`batch/${aliquot.batch}/experiments`,data);
+        if (resp.ok) onSave(await resp.json());
+        // TODO
     }
 
 	function selectExperiment(experiment){
@@ -65,6 +76,6 @@
 
 {#if form}
 <Overlay {overlayClosed}>
-    <ExperimentForm {aliquot} {onSave} />
+    <AutoForm button="Create new experiment" model_name="Experiment" onSave={saveExperiment} {template} title="New Experiment" />
 </Overlay>
 {/if}
