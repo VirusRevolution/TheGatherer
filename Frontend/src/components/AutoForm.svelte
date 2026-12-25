@@ -3,8 +3,8 @@
 
     import { get } from '../lib/api.svelte';
     import UserSelector from "./autocomplete/UserSelector.svelte";
-    let { button = "Save", model_name, onSave = defaultOnSave, template = {}, title = null } = $props();
-    let fields = $state(null);
+    let { button = "Save", model_names, onSave = defaultOnSave, template = {}, title = null } = $props();
+    let models = $state(null);
     let data = $state(template);
 
     function defaultOnSave(json){
@@ -19,14 +19,20 @@
     }
 
     async function loadModel(){
-        fields = false;
-        const resp = await get(`model/${model_name}`);
-        if (resp.ok) {
-            let json = await resp.json();
-            for (let field of json) {
-                if (!data[field.name]) data[field.name] = null;
+        models = false;
+        if (!Array.isArray(model_names)) model_names = [ model_names ];
+
+        for (let model_name of model_names){
+            const resp = await get(`model/${model_name}`);
+            if (resp.ok) {
+                if (!models) models = {};
+                let json = await resp.json();
+                for (let field of json) {
+                    if (!data[model_name]) data[model_name] = {};
+                    if (!data[model_name][field.name]) data[model_name][field.name] = null;
+                }
+                models[model_name] = json;
             }
-            fields = json;
         }
     }
 
@@ -55,19 +61,21 @@
 {#if title}
 <h2>{title}</h2>
 {/if}
-{#if fields}
+{#if models}
 <form {onsubmit}>
-    {#each fields.filter(f => f.form !== 'hidden') as field}
-    {#if field.form === "fixed"}
-    <span>{data[field.name]}</span>
-    {:else if field.type === 'UserId' && field.name != 'id'} <!-- when field.name is id and type is UserId, we are in the user form -->
-    <UserSelector bind:user_id={data[field.name]}/>
-    {:else if field.name === 'description'}
-    <textarea bind:value={data[field.name]} />
-    {:else}
-    <input type={typeOf(field)} bind:value={data[field.name]} />
-    {/if}
-    <label>{field.name.replace('_', ' ')}{field.optional||field.form=== "fixed"?'':'*'}</label>
+    {#each Object.entries(models) as [name, fields]}
+        {#each fields.filter(f => f.form !== 'hidden') as field}
+        {#if field.form === "fixed"}
+        <span>{data[name][field.name]}</span>
+        {:else if field.type === 'UserId' && field.name != 'id'} <!-- when field.name is id and type is UserId, we are in the user form -->
+        <UserSelector bind:user_id={data[name][field.name]}/>
+        {:else if field.name === 'description'}
+        <textarea bind:value={data[name][field.name]} />
+        {:else}
+        <input type={typeOf(field)} bind:value={data[name][field.name]} />
+        {/if}
+        <label>{field.name.replace('_', ' ')}{field.optional||field.form=== "fixed"?'':'*'}</label>
+        {/each}
     {/each}
     <button type="submit">{button}</button>
 </form>
@@ -75,7 +83,7 @@
 
 <pre>
     <code>
-        {JSON.stringify({fields,data}, null, 2)}
+        {JSON.stringify({models,data}, null, 2)}
     </code>
 </pre>
 <!-- -->

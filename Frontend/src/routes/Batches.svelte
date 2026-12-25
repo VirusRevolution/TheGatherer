@@ -57,8 +57,8 @@
         show_batch_form = false;
     }
 
-    async function saveBatch(json){
-		const resp = await post('batch', json);
+    async function saveBatch(data){
+		const resp = await post('batch', data.Batch);
 		if (resp.ok) onSave(await resp.json());
     }
 
@@ -78,7 +78,7 @@
     {#if user.is_admin}
     {#if show_batch_form}
     <Overlay {overlayClosed}>
-        <AutoForm model_name="Batch" button="Create new batch" onSave={saveBatch} title="New Batch"/>
+        <AutoForm model_names="Batch" button="Create new batch" onSave={saveBatch} title="New Batch"/>
     </Overlay>
     {:else}
     <button onclick={showBatchForm}>Add Batch</button>

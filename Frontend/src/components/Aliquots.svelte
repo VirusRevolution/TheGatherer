@@ -11,10 +11,7 @@
     let { batch, selected = $bindable() } = $props();
     let aliquots = $state([]);
     let show_aliquot_form = $state(false);
-    let template = $derived({
-		batch:batch.id,
-		experiments:[]
-	});
+    let template = $derived({ Aliquot:{ batch:batch.id, experiments:[] }});
 
 	let new_aliquot = $state({
 		id : "",
@@ -53,7 +50,7 @@
     }
 
     async function saveAliquot(data){
-		const resp = await post(`batch/${batch.id}/aliquots`, data);
+		const resp = await post(`batch/${batch.id}/aliquots`, data.Aliquot);
 		if (resp.ok) onSave(await resp.json());
     }
 
@@ -72,7 +69,7 @@
 {#if user.is_admin}
 {#if show_aliquot_form}
 <Overlay {overlayClosed}>
-	<AutoForm button="Create new aliquot" model_name="Aliquot" onSave={saveAliquot} {template} title="New Aliquot" />
+	<AutoForm button="Create new aliquot" model_names="Aliquot" onSave={saveAliquot} {template} title="New Aliquot" />
 </Overlay>
 {:else}
 <button onclick={showAliquotForm}>Add Aliquot</button>

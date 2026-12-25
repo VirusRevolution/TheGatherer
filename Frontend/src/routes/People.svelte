@@ -26,7 +26,7 @@
     }
 
     async function saveUser(data){
-		const resp = await post('user', data);
+		const resp = await post('user', data.User);
 		if (resp.ok) onSave(await resp.json());
     }
 
@@ -48,7 +48,7 @@
     {#if user.is_admin}
     {#if show_user_form}
     <Overlay {overlayClosed}>
-        <AutoFrom model_name="User" onSave={saveUser} {template} />
+        <AutoFrom model_names="User" onSave={saveUser} {template} />
     </Overlay>
     {:else}
     <button onclick={showUserForm}>Add User</button>

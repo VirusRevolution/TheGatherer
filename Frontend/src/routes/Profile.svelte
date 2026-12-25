@@ -5,15 +5,15 @@
     import AutoForm from '../components/AutoForm.svelte';
 	import Overlay from '../components/Overlay.svelte';
 
-	const template = JSON.parse(JSON.stringify(user));
+	const template = { User : JSON.parse(JSON.stringify(user)) };
 
 	function onSave(savedUser){
 		for (let [k,v] of Object.entries(savedUser)) user[k] = v;
 	}
 
 	async function update(data){
-	    let current_user_changes_id = data.id != user.id;
-		const resp = await post(`user/${user.id}`, data);
+	    let current_user_changes_id = data.User.id != user.id;
+		const resp = await post(`user/${user.id}`, data.User);
 		if (resp.ok) {
 			if (current_user_changes_id) {
 				logout();
@@ -33,5 +33,5 @@
 
 <section>
     <h2>Edit you personal data</h2>
-    <AutoForm button="Update user data" model_name="User" onSave={update} {template} />
+    <AutoForm button="Update user data" model_names="User" onSave={update} {template} />
 </section>

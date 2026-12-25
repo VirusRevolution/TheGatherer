@@ -9,13 +9,19 @@
     let experiments = $state([]);
     let form = $state(false);
     const template = {
-        id : 0,
-        batch: aliquot.batch,
-        aliquots : [ aliquot.id ]
+        Experiment: {
+            id : 0,
+            batch: aliquot.batch,
+            aliquots : [ aliquot.id ]
+        }
     }
 
     function addExperiment() {
         form = true;
+    }
+
+    function addSequencing(ev) {
+        form = 'seq';
     }
 
     async function load(){
@@ -34,9 +40,12 @@
     }
 
     async function saveExperiment(data){
-        const resp = await post(`batch/${aliquot.batch}/experiments`,data);
+        const resp = await post(`batch/${aliquot.batch}/experiments`,data.Experiment);
         if (resp.ok) onSave(await resp.json());
         // TODO
+    }
+
+    async function saveSequencingExperiment(data){
     }
 
 	function selectExperiment(experiment){
@@ -48,7 +57,7 @@
 
 <h2>Experiments</h2>
 <button onclick={addExperiment}>Add Experiment</button>
-
+<button onclick={addSequencing}>Add Sequencing Experiment</button>
 <table>
     <thead>
         <tr>
@@ -74,8 +83,12 @@
     </tbody>
 </table>
 
-{#if form}
+{#if form == 'seq'}
 <Overlay {overlayClosed}>
-    <AutoForm button="Create new experiment" model_name="Experiment" onSave={saveExperiment} {template} title="New Experiment" />
+    <AutoForm button="Create experiment" model_names={['Experiment', 'SamplePreparation', 'SequencingStrategy']} onSave={saveSequencingExperiment} />
+</Overlay>
+{:else if form}
+<Overlay {overlayClosed}>
+    <AutoForm button="Create new experiment" model_names="Experiment" onSave={saveExperiment} {template} title="New Experiment" />
 </Overlay>
 {/if}
