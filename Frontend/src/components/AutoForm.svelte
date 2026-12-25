@@ -60,7 +60,7 @@
     {#each fields.filter(f => f.form !== 'hidden') as field}
     {#if field.form === "fixed"}
     <span>{data[field.name]}</span>
-    {:else if field.type === 'UserId'}
+    {:else if field.type === 'UserId' && field.name != 'id'} <!-- when field.name is id and type is UserId, we are in the user form -->
     <UserSelector bind:user_id={data[field.name]}/>
     {:else if field.name === 'description'}
     <textarea bind:value={data[field.name]} />

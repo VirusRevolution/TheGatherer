@@ -4,12 +4,13 @@
     import { get, post } from '../lib/api.svelte';
     import { user }      from '../lib/user.svelte';
 
+    import AutoFrom from '../components/AutoForm.svelte';
     import Overlay  from '../components/Overlay.svelte';
     import UserForm from '../components/UserForm.svelte';
 
     let users = $state([]);
     let show_user_form = $state(false);
-
+	const template = { is_admin: false, projects: [] };
 	function overlayClosed(ev){
 		show_user_form = false;
 	}
@@ -23,6 +24,11 @@
         console.log('added',{user});
         users.push(user);
         show_user_form = false;
+    }
+
+    async function saveUser(data){
+		const resp = await post('user', data);
+		if (resp.ok) onSave(await resp.json());
     }
 
 	function showUserForm(ev){
@@ -43,6 +49,7 @@
     {#if user.is_admin}
     {#if show_user_form}
     <Overlay {overlayClosed}>
+        <AutoFrom model_name="User" onSave={saveUser} {template} />
         <UserForm {onSave} />
     </Overlay>
     {:else}
