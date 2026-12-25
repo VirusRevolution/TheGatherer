@@ -6,7 +6,6 @@
 
     import AutoFrom from '../components/AutoForm.svelte';
     import Overlay  from '../components/Overlay.svelte';
-    import UserForm from '../components/UserForm.svelte';
 
     let users = $state([]);
     let show_user_form = $state(false);
@@ -50,7 +49,6 @@
     {#if show_user_form}
     <Overlay {overlayClosed}>
         <AutoFrom model_name="User" onSave={saveUser} {template} />
-        <UserForm {onSave} />
     </Overlay>
     {:else}
     <button onclick={showUserForm}>Add User</button>

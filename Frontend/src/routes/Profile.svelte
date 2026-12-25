@@ -1,11 +1,26 @@
 <script>
+    import { post } from '../lib/api.svelte';
     import { user } from '../lib/user.svelte';
 
+    import AutoForm from '../components/AutoForm.svelte';
 	import Overlay from '../components/Overlay.svelte';
-	import UserForm from '../components/UserForm.svelte';
+
+	const template = JSON.parse(JSON.stringify(user));
 
 	function onSave(savedUser){
 		for (let [k,v] of Object.entries(savedUser)) user[k] = v;
+	}
+
+	async function update(data){
+	    let current_user_changes_id = data.id != user.id;
+		const resp = await post(`user/${user.id}`, data);
+		if (resp.ok) {
+			if (current_user_changes_id) {
+				logout();
+				return;
+			}
+			onSave(await resp.json());
+		}
 	}
 </script>
 
@@ -17,5 +32,6 @@
 </style>
 
 <section>
-<UserForm user_id={user.id} {onSave} />
+    <h2>Edit you personal data</h2>
+    <AutoForm button="Update user data" model_name="User" onSave={update} {template} />
 </section>
