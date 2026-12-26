@@ -11,9 +11,16 @@
         console.log('Form Input:', json);
     }
 
+    const lowerFirst = str => str.charAt(0).toLowerCase() + str.slice(1);
+
+    function lowerMap(json){
+        return Object.fromEntries(Object.entries(json).map(([key, value]) => [lowerFirst(key), value]));
+    }
+
     function typeOf(field){
-        if (field.type === 'str') return 'text';
         if (field.type === 'datetime') return 'datetime-local';
+        if (field.type === 'str') return 'text';
+        if (field.type === 'float') return 'number';
         console.warn('unknown type:', field.type, 'Please add corresponding type to function typeOf in AutoForm.svelte!');
         return 'text';
     }
@@ -39,7 +46,7 @@
     function onsubmit(ev){
         ev.preventDefault();
         ev.stopPropagation();
-        onSave(data);
+        onSave(lowerMap(data));
     }
 
     $effect(loadModel);
@@ -48,13 +55,23 @@
 <style>
     form{
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr 1fr 1fr;
         gap: 0.5rem;
     }
     label{
         display: block;
-        text-align: left;
+        text-align: right;
         text-transform: capitalize;
+    }
+    pre{
+    	max-height: 200px;
+    	overflow: auto;
+    }
+    h3 {
+        grid-column-end: span 3;
+    }
+    div{
+        text-align: left;
     }
 </style>
 
@@ -64,7 +81,11 @@
 {#if models}
 <form {onsubmit}>
     {#each Object.entries(models) as [name, fields]}
+        {#if model_names.length > 1}
+        <h3>{name}</h3>
+        {/if}
         {#each fields.filter(f => f.form !== 'hidden') as field}
+        <label>{field.name.replace('_', ' ')}</label>
         {#if field.form === "fixed"}
         <span>{data[name][field.name]}</span>
         {:else if field.type === 'UserId' && field.name != 'id'} <!-- when field.name is id and type is UserId, we are in the user form -->
@@ -74,7 +95,7 @@
         {:else}
         <input type={typeOf(field)} bind:value={data[name][field.name]} />
         {/if}
-        <label>{field.name.replace('_', ' ')}{field.optional||field.form=== "fixed"?'':'*'}</label>
+        <div>{field.unit?field.unit:''}{field.optional||field.form=== "fixed"?'':'*'}</div>
         {/each}
     {/each}
     <button type="submit">{button}</button>

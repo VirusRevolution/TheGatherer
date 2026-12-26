@@ -7,7 +7,7 @@ from fastapi                 import APIRouter, Depends, HTTPException, status, U
 from filestore.filestore     import FileStore
 from model.base              import Experiment, ExperimentId, SampleId, UserId
 from model.errors            import FileAlreadyUploaded
-from model.sequencing        import SequencingExperiment, Sample
+from model.sequencing        import Sample, SamplePreparation, SequencingExperiment, SequencingStrategy
 from model.user              import SessionData, User
 from pathlib                 import Path
 from uuid                    import uuid4
@@ -33,10 +33,20 @@ class SequencingAPI(APIRouter):
             self.check_experiment_access(session.user, experiment_id)
             return self._sequencing_db.get_sequencing_samples(experiment_id)
 
-        def create_experiment(sequencing: SequencingExperiment, session: Annotated[SessionData, Depends(session_manager)]) -> SequencingExperiment:
-            self.check_experiment_access(session.user, sequencing.experiment)
+        def create_experiment(experiment: Experiment, samplePreparation: SamplePreparation, sequencingStrategy: SequencingStrategy, session: Annotated[SessionData, Depends(session_manager)]) -> Experiment:
+            batch = top_level_db.get_batch(experiment.batch)
+            if not batch:
+                raise HTTPException(404,f"Referenced batch ({experiment.batch}) not found!")
+            aliquots = [ aliquot for aliquot in top_level_db.list_aliquots(batch.id) if aliquot.id in experiment.aliquots ]
+            if not len(aliquots):
+                raise HTTPException(404,f"None of the referenced aliquots do belong to batch {batch.id}!")
+
+            experiment = top_level_db.add_experiment(experiment)
+            sequencing = SequencingExperiment(experiment = experiment.id, preparation=samplePreparation, strategy=sequencingStrategy, samples=[])
+
             try:
-                return self._sequencing_db.create_sequencing_experiment(sequencing)
+                self._sequencing_db.create_sequencing_experiment(sequencing)
+                return experiment
             except IntegrityError as error:
                 self._raise_integrity_error(error)
 
@@ -100,7 +110,7 @@ class SequencingAPI(APIRouter):
 
 
         self.add_api_route("",list_experiments,methods=[GET],response_model=list[SequencingExperiment])
-        self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED,response_model=SequencingExperiment)
+        self.add_api_route("",create_experiment,methods=[POST],status_code=status.HTTP_201_CREATED)
         self.add_api_route("/{experiment_id}/samples", add_sample, methods=[POST], status_code=201)
         self.add_api_route("/{experiment_id}/samples", get_samples, methods=[GET])
         self.add_api_route("/{experiment_id}/samples/{sample_id}/files", add_sample_file, methods=[POST])

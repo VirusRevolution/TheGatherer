@@ -28,7 +28,7 @@ class BatchApi(APIRouter):
 
         async def add_new_experiment(batch_id: BatchId, experiment: Experiment, session: Annotated[SessionData, Depends(session_manager)]):
             if not session.user.is_admin:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create batches.")
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can create experiments.")
             if experiment.batch != batch_id:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mismatch between batch id in request path and data!")
             return self._top_levels.add_experiment(experiment)

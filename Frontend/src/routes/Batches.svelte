@@ -58,7 +58,7 @@
     }
 
     async function saveBatch(data){
-		const resp = await post('batch', data.Batch);
+		const resp = await post('batch', data.batch);
 		if (resp.ok) onSave(await resp.json());
     }
 

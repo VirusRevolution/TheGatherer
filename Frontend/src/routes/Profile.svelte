@@ -12,8 +12,8 @@
 	}
 
 	async function update(data){
-	    let current_user_changes_id = data.User.id != user.id;
-		const resp = await post(`user/${user.id}`, data.User);
+	    let current_user_changes_id = data.user.id != user.id;
+		const resp = await post(`user/${user.id}`, data.user);
 		if (resp.ok) {
 			if (current_user_changes_id) {
 				logout();

@@ -40,12 +40,14 @@
     }
 
     async function saveExperiment(data){
-        const resp = await post(`batch/${aliquot.batch}/experiments`,data.Experiment);
+        const resp = await post(`batch/${aliquot.batch}/experiments`,data.experiment);
         if (resp.ok) onSave(await resp.json());
         // TODO
     }
 
     async function saveSequencingExperiment(data){
+        const resp = await post('sequencing', data);
+        if (resp.ok) onSave(await resp.json());
     }
 
 	function selectExperiment(experiment){
@@ -85,7 +87,7 @@
 
 {#if form == 'seq'}
 <Overlay {overlayClosed}>
-    <AutoForm button="Create experiment" model_names={['Experiment', 'SamplePreparation', 'SequencingStrategy']} onSave={saveSequencingExperiment} />
+    <AutoForm button="Create experiment" model_names={['Experiment', 'SamplePreparation', 'SequencingStrategy']} onSave={saveSequencingExperiment} {template} />
 </Overlay>
 {:else if form}
 <Overlay {overlayClosed}>

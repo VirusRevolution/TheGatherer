@@ -50,7 +50,7 @@
     }
 
     async function saveAliquot(data){
-		const resp = await post(`batch/${batch.id}/aliquots`, data.Aliquot);
+		const resp = await post(`batch/${batch.id}/aliquots`, data.aliquot);
 		if (resp.ok) onSave(await resp.json());
     }
 

@@ -1,5 +1,5 @@
 from model.base import Experiment, ExperimentId, FileId, SampleId
-from pydantic   import BaseModel, field_validator, model_validator
+from pydantic   import BaseModel, Field, field_validator, model_validator
 
 
 class SamplePreparation(BaseModel):

@@ -2,6 +2,7 @@ from typing import get_args
 
 from fastapi import APIRouter, HTTPException, status
 from model.base import Aliquot, Batch, Experiment
+from model.sequencing import SamplePreparation, SequencingStrategy
 from model.user import User
 
 
@@ -16,6 +17,8 @@ class ModelApi(APIRouter):
             'Aliquot': Aliquot,
             'Batch' : Batch,
             'Experiment': Experiment,
+            'SamplePreparation': SamplePreparation,
+            'SequencingStrategy': SequencingStrategy,
             'User': User,
         }.get(model_name, None)
         if model is None:
@@ -40,6 +43,9 @@ class ModelApi(APIRouter):
                 item["form"] = "fixed"
             if hasattr(field,'repr') and not field.repr:
                 item["form"] = "hidden"
+            extra = getattr(field, "json_schema_extra", None)
+            if extra is not None and 'unit' in extra:
+                item["unit"] = extra.get('unit')
             fields.append(item)
 
         return fields

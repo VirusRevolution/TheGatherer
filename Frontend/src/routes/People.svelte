@@ -26,7 +26,7 @@
     }
 
     async function saveUser(data){
-		const resp = await post('user', data.User);
+		const resp = await post('user', data.user);
 		if (resp.ok) onSave(await resp.json());
     }
 
